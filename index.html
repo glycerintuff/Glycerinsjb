@@ -328,8 +328,17 @@ function boot(){
 
     stage('CHAIN', 'OK name=' + best.name, 'ok');
     stage('HANDOFF', 'entry=' + best.entry, 'ok');
-    try { GJ.ship('handoff ' + best.name + ' ' + s.console.label) } catch(e){}
-    setTimeout(function(){ location.href = best.entry }, 250);
+
+    /* navigate only once the report is actually on the wire. leaving at a fixed
+       250ms aborted the upload on slower consoles, so the only file that ever
+       arrived was this page's. */
+    var left = false;
+    function go(){ if (left) return; left = true; location.href = best.entry }
+    var t = setTimeout(go, 1500);
+    try {
+      GJ.ship('handoff ' + best.name + ' ' + s.console.label)
+        .then(function(r){ clearTimeout(t); setTimeout(go, 120) });
+    } catch(e){ clearTimeout(t); go() }
   }).catch(function(e){
     var m = e && e.message ? e.message : e;
     stage('EXCEPTION', m, 'bad');

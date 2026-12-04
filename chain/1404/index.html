@@ -111,7 +111,7 @@ function upload(reason, verdict){
   var table = [];
   for(var i=0;i<RESULTS.length;i++){
     var r = RESULTS[i];
-    table.push('  ' + r.id + '  ' + pad(r.name,18) +
+    table.push('  ' + r.id + '  ' + pad(r.name,18) + (r.urlLen !== undefined ? (' url=' + r.urlLen + 'B') : '') +
                ' stale=' + pad(r.sp===null?'--':String(r.sp),16) +
                ' canvas=' + pad(r.cp===null?'--':String(r.cp),16) +
                ' ' + (r.same===null?'n/a':(r.same?'same':'DIVERGED')));
@@ -155,6 +155,15 @@ function upload(reason, verdict){
 /* ---------- control: does this build hand pixels back ---------- */
 
 stage('BOOT','stage=1404-userland-probe build='+BUILD,'dim');
+
+/* nothing may leave this page without a file. if the run stalls for any
+   reason at all, this still sends one. */
+setTimeout(function(){
+  if(ENDED) return;
+  stage('WATCHDOG','run did not finish in 10s','bad');
+  upload('watchdog', 'INCOMPLETE');
+  cursor();
+}, 10000);
 
 var ctl = document.createElement('canvas');
 ctl.width = 64; ctl.height = 64;
@@ -236,6 +245,21 @@ function runOne(v, cb){
   var mx = o.cv.width>>1, my = o.cv.height>>1;
   r.sp = pxOf(o.stale,mx,my);
 
+  /* every exit from here goes through once(), and a timer guarantees one
+     happens. an Image whose src is 'data:,' can fire neither load nor error on
+     this build, which used to stall the whole run before it uploaded. */
+  var settled = false;
+  function once(){ if(settled) return; settled = true; cb(r) }
+  var guard = setTimeout(function(){ r.err = 'read-timeout'; once() }, 900);
+  function done(err){ if(err) r.err = err; clearTimeout(guard); once() }
+
+  var url = null;
+  try{ url = o.cv.toDataURL() }catch(e){ return done('toDataURL ' + errText(e)) }
+  if(!url || url.length < 64){
+    r.urlLen = url ? url.length : 0;
+    return done('empty-serialisation');
+  }
+
   var img = new Image();
   img.onload = function(){
     try{
@@ -247,10 +271,10 @@ function runOne(v, cb){
       r.cp=[d[0],d[1],d[2],d[3]];
     }catch(e){ r.err = 'canvas read '+errText(e) }
     r.same = eqColor(r.sp,r.cp);
-    cb(r);
+    done();
   };
-  img.onerror = function(){ r.err='image decode'; cb(r) };
-  try{ img.src = o.cv.toDataURL() }catch(e){ r.err='toDataURL '+errText(e); cb(r) }
+  img.onerror = function(){ done('image decode') };
+  try{ img.src = url }catch(e){ done('img src ' + errText(e)) }
 }
 
 function runAll(){
