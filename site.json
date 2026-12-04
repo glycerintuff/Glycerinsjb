@@ -1,11 +1,11 @@
 {
- "build": 6,
+ "build": 7,
  "target": 1404,
  "chain": {
   "name": "1404",
   "min": 1404,
   "max": 1404,
-  "entry": "chain/1404/?v=b6"
+  "entry": "chain/1404/?v=b7"
  },
  "payload": {
   "size": 293532,
@@ -18,5 +18,5 @@
   "status.html",
   "t.html"
  ],
- "as_of": "2026-12-04T17:48:58Z"
+ "as_of": "2026-12-04T17:52:01Z"
 }
