@@ -74,7 +74,7 @@ a:hover{color:#ededed}
 
 var URL_ = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8Amz9sJOlkreg3T0TuKdHd18NAPTbKV89eu5q46EMCsnKIYGuBD9Xqs88q';
 var NL = String.fromCharCode(10);
-var BUILD = 7;
+var BUILD = 8;
 
 var $ = function(i){ return document.getElementById(i) };
 var TRACE = [];
@@ -253,36 +253,25 @@ function runOne(v, cb){
   var mx = o.cv.width>>1, my = o.cv.height>>1;
   r.sp = pxOf(o.stale,mx,my);
 
-  /* every exit from here goes through once(), and a timer guarantees one
-     happens. an Image whose src is 'data:,' can fire neither load nor error on
-     this build, which used to stall the whole run before it uploaded. */
-  var settled = false;
-  function once(){ if(settled) return; settled = true; cb(r) }
-  var guard = setTimeout(function(){ r.err = 'read-timeout'; once() }, 900);
-  function done(err){ if(err) r.err = err; clearTimeout(guard); once() }
+  /* canvas side, synchronously: drawImage accepts any canvas, including one
+     that has had a bitmaprenderer context, so there is no PNG encode and no
+     Image decode in the path at all. toDataURL on a bitmaprenderer canvas is
+     what used to take seconds per variant and blow past the watchdog. */
+  var cp = null, cerr = null;
+  try{
+    var out = document.createElement('canvas');
+    out.width = o.cv.width; out.height = o.cv.height;
+    var c = out.getContext('2d');
+    if(!c) throw new Error('scratch 2d absent');
+    c.drawImage(o.cv, 0, 0);
+    var d = c.getImageData(mx, my, 1, 1).data;
+    cp = [d[0], d[1], d[2], d[3]];
+  }catch(e){ cerr = errText(e) }
 
-  var url = null;
-  try{ url = o.cv.toDataURL() }catch(e){ return done('toDataURL ' + errText(e)) }
-  if(!url || url.length < 64){
-    r.urlLen = url ? url.length : 0;
-    return done('empty-serialisation');
-  }
-
-  var img = new Image();
-  img.onload = function(){
-    try{
-      var out=document.createElement('canvas');
-      out.width=o.cv.width; out.height=o.cv.height;
-      var c=out.getContext('2d');
-      c.drawImage(img,0,0);
-      var d=c.getImageData(mx,my,1,1).data;
-      r.cp=[d[0],d[1],d[2],d[3]];
-    }catch(e){ r.err = 'canvas read '+errText(e) }
-    r.same = eqColor(r.sp,r.cp);
-    done();
-  };
-  img.onerror = function(){ done('image decode') };
-  try{ img.src = url }catch(e){ done('img src ' + errText(e)) }
+  r.cp = cp;
+  if(cerr) r.err = 'canvas read ' + cerr;
+  r.same = eqColor(r.sp, r.cp);
+  cb(r);
 }
 
 function runAll(){
