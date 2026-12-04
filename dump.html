@@ -582,7 +582,7 @@ step('dom', function(){
 
 TOTAL = STEPS.length + 1;
 head('glycerins inventory');
-kv('generated', new Date().toIsoString ? new Date().toISOString() : new Date().toString());
+kv('generated', new Date().toISOString());
 kv('href', location.href);
 kv('referrer', document.referrer);
 kv('userAgent', navigator.userAgent);
