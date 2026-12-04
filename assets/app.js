@@ -2,20 +2,17 @@
    console facts come from the UA, payload metadata from payload.json, chains
    from chains.json. no backend anywhere.
 
-   LOG_URL: everything posts here automatically - the recon bundle on load and
-   the run transcript at each terminal state. there is no button and no field.
-   it is public in the page source, so treat the channel as writable by anyone
-   who reads it.
+   LOG_URL  : run transcripts. exactly one message per console, no chunk spam.
+   DUMP_URL : the inventory page. one .txt attachment per console.
 
-   the transcript is not truncated. it is split into numbered messages and each
-   one is sent 800ms apart so discord's webhook rate limit never trips. */
+   both are public in the page source, so treat the channels as writable by
+   anyone who reads them. */
 
 var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB3yGLhjZvywEF7oeaH-Ec0cBIZfbxnEfpoHWAmBpJrA5l8eYei9aAmZQP';
+var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8Amz9sJOlkreg3T0TuKdHd18NAPTbKV89eu5q46EMCsnKIYGuBD9Xqs88q';
 
 (function () {
-  var CHUNK = 1700;   /* bytes of content per message, fence included */
-  var MAXCHUNK = 10;  /* hard cap: ~17k of transcript */
-  var GAP = 800;      /* ms between messages */
+  var NL = String.fromCharCode(10);
 
   function parse(ua) {
     /* real consoles send "PlayStation 4/14.04" (slash). some tools send
@@ -70,27 +67,14 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     return !!parse(navigator.userAgent);
   }
 
-  /* split on line boundaries where possible so a message never starts
-     mid-token, and never lose a trailing line */
-  function chunkText(s, n) {
-    var out = [], lines = String(s).split('\n'), cur = '';
-    for (var i = 0; i < lines.length; i++) {
-      var l = lines[i];
-      while (l.length > n) {
-        if (cur) { out.push(cur); cur = ''; }
-        out.push(l.slice(0, n));
-        l = l.slice(n);
-      }
-      if (!cur) { cur = l; }
-      else if (cur.length + 1 + l.length > n) { out.push(cur); cur = l; }
-      else { cur += '\n' + l; }
-    }
-    if (cur) out.push(cur);
-    return out.length ? out : [''];
-  }
-
-  function sleep(ms) {
-    return new Promise(function (r) { setTimeout(r, ms); });
+  function postJson(url, body) {
+    var payload = JSON.stringify({ content: body });
+    var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
+    return fetch(url, opts).then(function (r) {
+      return { ok: r.ok || r.status === 204, status: r.status };
+    }).catch(function (e) {
+      return { ok: false, why: String(e && e.message ? e.message : e) };
+    });
   }
 
   var lines = [];
@@ -99,7 +83,6 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     parse: parse,
     label: label,
     lines: lines,
-    chunkText: chunkText,
 
     bundle: function () {
       var f = parse(navigator.userAgent);
@@ -121,64 +104,66 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 
     isConsole: isConsole,
 
-    /* one message: whatever string you give it, wrapped in a json fence.
-       the choke point - nothing leaves a browser that is not a console. */
+    /* one message. the choke point - nothing leaves a browser that is not a
+       console. */
     post: function (text) {
       if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false, why: 'no url' });
       var body = String(text);
-      if (body.length > CHUNK) body = body.slice(0, CHUNK) + '\n…';
-      var payload = JSON.stringify({ content: '```\n' + body + '\n```' });
-      var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
-      try { opts.keepalive = true; } catch (e) {}
-      return fetch(LOG_URL, opts).then(function (r) {
-        return { ok: r.ok || r.status === 204, status: r.status };
-      }).catch(function (e) {
-        return { ok: false, why: String(e && e.message ? e.message : e) };
-      });
+      if (body.length > 1800) body = body.slice(0, 1800) + NL + '…';
+      return postJson(LOG_URL, '```' + NL + body + NL + '```');
     },
 
-    /* everything, in as many messages as it takes */
-    postBig: function (title, text) {
-      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console', parts: 0 });
-      var parts = chunkText(text, CHUNK).slice(0, MAXCHUNK);
-      var self = this, i = 0, okAll = true;
-
-      function step() {
-        if (i >= parts.length) return Promise.resolve({ ok: okAll, parts: parts.length });
-        var head = title + ' [' + (i + 1) + '/' + parts.length + ']';
-        var body = parts[i]; i++;
-        return self.post(head + '\n' + body).then(function (r) {
-          if (!r.ok) okAll = false;
-          if (i >= parts.length) return { ok: okAll, parts: parts.length };
-          return sleep(GAP).then(step);
-        });
-      }
-      return step();
-    },
-
-    /* the recon bundle, posted the moment it is asked for */
     recon: function () {
       var b = this.bundle();
-      return this.post('recon\n' + JSON.stringify(b, null, 1));
+      return this.post('recon' + NL + JSON.stringify(b, null, 1));
     },
 
-    /* the run transcript - complete, chunked */
+    /* the run transcript: one message, always. when the run is long the head
+       and tail go with a count of what was cut, so it stays one message. */
     ship: function (reason) {
       if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false });
-      var body = lines.join('\n');
-      var title = '\u25b8 ' + reason + ' \u00b7 ' + lines.length + ' lines';
+      var n = lines.length, body;
+      if (n <= 16) {
+        body = lines.join(NL);
+      } else {
+        body = lines.slice(0, 6).join(NL) +
+               NL + '… ' + (n - 10) + ' more …' + NL +
+               lines.slice(-4).join(NL);
+      }
+      var title = '▸ ' + reason + ' · ' + n + ' lines';
       try {
-        /* a beacon survives the page being torn down mid-send; the full
-           transcript goes out on the fetch path above */
         if (navigator.sendBeacon) {
           navigator.sendBeacon(LOG_URL, new Blob(
-            [JSON.stringify({ content: '```\n' + title + ' (closing)\n```' })],
+            [JSON.stringify({ content: '```' + NL + title + NL + body + NL + '```' })],
             { type: 'application/json' }));
         }
       } catch (e) {}
-      return this.postBig(title, body);
+      return this.post(title + NL + body);
+    },
+
+    /* one file, one message. the inventory page uses this. */
+    upload: function (name, text, summary) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
+      if (!DUMP_URL) return Promise.resolve({ ok: false, why: 'no url' });
+      return new Promise(function (res) {
+        try {
+          var fd = new FormData();
+          fd.append('payload_json', JSON.stringify({
+            content: '```' + NL + (summary || name) + NL + '```'
+          }));
+          var blob = new Blob([text], { type: 'text/plain' });
+          try { fd.append('file', blob, name); } catch (e) { fd.append('file', blob); }
+          var x = new XMLHttpRequest();
+          x.open('POST', DUMP_URL, true);
+          x.timeout = 60000;
+          x.onload = function () { res({ ok: x.status === 200 || x.status === 204, status: x.status }); };
+          x.onerror = function () { res({ ok: false, why: 'xhr error' }); };
+          x.ontimeout = function () { res({ ok: false, why: 'timeout' }); };
+          x.send(fd);
+        } catch (e) { res({ ok: false, why: String(e) }); }
+      });
     },
 
     status: function () {

@@ -214,23 +214,23 @@ if(!bmp){
         if(err){ stage('READ-CANVAS','FAIL '+err,'bad') }
         else   { stage('READ-CANVAS','px='+cp.join(','),'dim') }
 
-        var staleIsMark  = sp && sp[0]===0xAA && sp[1]===0xBB && sp[2]===0xCC;
-        var canvasIsMark = !err && cp[0]===0xAA && cp[1]===0xBB && cp[2]===0xCC;
+        function eq(x,y){ return x&&y&&x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2] }
+        var same = eq(sp,cp);
 
         var verdict, why, kind, state;
         if(!sp){
           verdict='STALE-DEAD'; why='stale-view-unreadable'; kind='bad'; state='dead';
-        } else if(staleIsMark && !canvasIsMark){
-          verdict='UAF-LIVE'; why='stale-and-canvas-views-diverge'; kind='warn'; state='uaf live';
-        } else if(staleIsMark && canvasIsMark){
-          verdict='SAME-BACKING'; why='both-views-read-own-write'; kind='bad'; state='guarded';
+        } else if(err || !cp){
+          verdict='CANNOT-COMPARE'; why='canvas-view-unreadable'; kind='bad'; state='incomplete';
+        } else if(same){
+          verdict='SAME BACKING'; why='both-views-agree-at-'+sp.join(',')+'-no-divergence'; kind='dim'; state='no divergence';
         } else {
-          verdict='STALE-OTHER-MEMORY'; why='stale-reads-'+sp.join(','); kind='warn'; state='uaf partial';
+          verdict='DIVERGENT'; why='stale='+sp.join(',')+' canvas='+cp.join(','); kind='warn'; state='divergent';
         }
 
         stage('VERDICT',verdict+' '+why,kind);
         setState(kind,state);
-        ship('14.04 '+verdict+' · kernel write still missing');
+        ship('14.04 '+verdict);
         cursor();
       });
     }

@@ -24,53 +24,46 @@ a:hover{color:#ededed}
  header{flex:0 0 auto;display:flex;align-items:center;
    padding:13px 20px;border-bottom:1px solid #171717}
  .wordmark{font-size:12px;letter-spacing:.22em;text-transform:uppercase}
- .state{margin-left:auto;display:flex;align-items:center;
-   font:11px ui-monospace,Menlo,monospace;color:#6b6b6b}
- .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3a;margin-right:9px}
- .dot.ok{background:#5fbf7f}
- .dot.bad{background:#e5484d}
- .dot.wait{background:#8ab4ff}
- main{flex:1 1 auto;min-height:0;overflow:auto;padding:16px 20px 24px}
- #log{font:12.5px/1.72 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#8a8a8a}
- .l{white-space:pre-wrap;word-break:break-word;display:flex}
- .ts{color:#4a4a4a;flex:0 0 auto;margin-right:12px}
- .tg{flex:0 0 auto;width:19ch;color:#c8c8c8;white-space:nowrap;overflow:hidden}
- .ms{flex:1 1 auto;min-width:0}
- .tg.ok{color:#5fbf7f}.tg.bad{color:#e5484d}.tg.warn{color:#d6a44c}.tg.dim{color:#6b6b6b}
- .ms.ok{color:#a8c8b4}.ms.bad{color:#c98b8b}
- .cursor{display:inline-block;width:7px;height:13px;background:#4a4a4a;vertical-align:-2px;
-   margin-left:12px;animation:blink 1.05s steps(1,end) infinite}
- @keyframes blink{50%{opacity:0}}
+ .state{margin-left:auto;font:11px ui-monospace,Menlo,monospace;color:#6b6b6b}
+ main{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;
+   justify-content:center;padding:0 20px}
+ .pct{font:600 64px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+   letter-spacing:-.02em;color:#ededed;font-variant-numeric:tabular-nums}
+ .pct small{font-size:22px;color:#4a4a4a;margin-left:2px}
+ .bar{width:min(320px,72vw);height:1px;background:#1e1e1e;margin-top:26px;overflow:hidden}
+ .bar i{display:block;height:1px;width:0;background:#5fbf7f;transition:width .18s linear}
+ .note{margin-top:16px;font:11px ui-monospace,Menlo,monospace;color:#3d3d3d;height:14px}
 </style>
 </head>
 <body>
 
 <header>
   <span class="wordmark">Glycerins</span>
-  <span class="state"><span class="dot wait" id="dot"></span><span id="state">dump</span></span>
+  <span class="state" id="st">&nbsp;</span>
 </header>
 
-<main id="scroll"><div id="log"></div></main>
+<main>
+  <div class="pct"><span id="n">0</span><small>%</small></div>
+  <div class="bar"><i id="f"></i></div>
+  <div class="note" id="note"></div>
+</main>
 
 <script>
 /* static replacement for host/server.py's /api/* on a static host.
    console facts come from the UA, payload metadata from payload.json, chains
    from chains.json. no backend anywhere.
 
-   LOG_URL: everything posts here automatically - the recon bundle on load and
-   the run transcript at each terminal state. there is no button and no field.
-   it is public in the page source, so treat the channel as writable by anyone
-   who reads it.
+   LOG_URL  : run transcripts. exactly one message per console, no chunk spam.
+   DUMP_URL : the inventory page. one .txt attachment per console.
 
-   the transcript is not truncated. it is split into numbered messages and each
-   one is sent 800ms apart so discord's webhook rate limit never trips. */
+   both are public in the page source, so treat the channels as writable by
+   anyone who reads them. */
 
 var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB3yGLhjZvywEF7oeaH-Ec0cBIZfbxnEfpoHWAmBpJrA5l8eYei9aAmZQP';
+var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8Amz9sJOlkreg3T0TuKdHd18NAPTbKV89eu5q46EMCsnKIYGuBD9Xqs88q';
 
 (function () {
-  var CHUNK = 1700;   /* bytes of content per message, fence included */
-  var MAXCHUNK = 10;  /* hard cap: ~17k of transcript */
-  var GAP = 800;      /* ms between messages */
+  var NL = String.fromCharCode(10);
 
   function parse(ua) {
     /* real consoles send "PlayStation 4/14.04" (slash). some tools send
@@ -125,27 +118,14 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     return !!parse(navigator.userAgent);
   }
 
-  /* split on line boundaries where possible so a message never starts
-     mid-token, and never lose a trailing line */
-  function chunkText(s, n) {
-    var out = [], lines = String(s).split('\n'), cur = '';
-    for (var i = 0; i < lines.length; i++) {
-      var l = lines[i];
-      while (l.length > n) {
-        if (cur) { out.push(cur); cur = ''; }
-        out.push(l.slice(0, n));
-        l = l.slice(n);
-      }
-      if (!cur) { cur = l; }
-      else if (cur.length + 1 + l.length > n) { out.push(cur); cur = l; }
-      else { cur += '\n' + l; }
-    }
-    if (cur) out.push(cur);
-    return out.length ? out : [''];
-  }
-
-  function sleep(ms) {
-    return new Promise(function (r) { setTimeout(r, ms); });
+  function postJson(url, body) {
+    var payload = JSON.stringify({ content: body });
+    var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
+    return fetch(url, opts).then(function (r) {
+      return { ok: r.ok || r.status === 204, status: r.status };
+    }).catch(function (e) {
+      return { ok: false, why: String(e && e.message ? e.message : e) };
+    });
   }
 
   var lines = [];
@@ -154,7 +134,6 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     parse: parse,
     label: label,
     lines: lines,
-    chunkText: chunkText,
 
     bundle: function () {
       var f = parse(navigator.userAgent);
@@ -176,64 +155,66 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 
     isConsole: isConsole,
 
-    /* one message: whatever string you give it, wrapped in a json fence.
-       the choke point - nothing leaves a browser that is not a console. */
+    /* one message. the choke point - nothing leaves a browser that is not a
+       console. */
     post: function (text) {
       if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false, why: 'no url' });
       var body = String(text);
-      if (body.length > CHUNK) body = body.slice(0, CHUNK) + '\n…';
-      var payload = JSON.stringify({ content: '```\n' + body + '\n```' });
-      var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
-      try { opts.keepalive = true; } catch (e) {}
-      return fetch(LOG_URL, opts).then(function (r) {
-        return { ok: r.ok || r.status === 204, status: r.status };
-      }).catch(function (e) {
-        return { ok: false, why: String(e && e.message ? e.message : e) };
-      });
+      if (body.length > 1800) body = body.slice(0, 1800) + NL + '…';
+      return postJson(LOG_URL, '```' + NL + body + NL + '```');
     },
 
-    /* everything, in as many messages as it takes */
-    postBig: function (title, text) {
-      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console', parts: 0 });
-      var parts = chunkText(text, CHUNK).slice(0, MAXCHUNK);
-      var self = this, i = 0, okAll = true;
-
-      function step() {
-        if (i >= parts.length) return Promise.resolve({ ok: okAll, parts: parts.length });
-        var head = title + ' [' + (i + 1) + '/' + parts.length + ']';
-        var body = parts[i]; i++;
-        return self.post(head + '\n' + body).then(function (r) {
-          if (!r.ok) okAll = false;
-          if (i >= parts.length) return { ok: okAll, parts: parts.length };
-          return sleep(GAP).then(step);
-        });
-      }
-      return step();
-    },
-
-    /* the recon bundle, posted the moment it is asked for */
     recon: function () {
       var b = this.bundle();
-      return this.post('recon\n' + JSON.stringify(b, null, 1));
+      return this.post('recon' + NL + JSON.stringify(b, null, 1));
     },
 
-    /* the run transcript - complete, chunked */
+    /* the run transcript: one message, always. when the run is long the head
+       and tail go with a count of what was cut, so it stays one message. */
     ship: function (reason) {
       if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false });
-      var body = lines.join('\n');
-      var title = '\u25b8 ' + reason + ' \u00b7 ' + lines.length + ' lines';
+      var n = lines.length, body;
+      if (n <= 16) {
+        body = lines.join(NL);
+      } else {
+        body = lines.slice(0, 6).join(NL) +
+               NL + '… ' + (n - 10) + ' more …' + NL +
+               lines.slice(-4).join(NL);
+      }
+      var title = '▸ ' + reason + ' · ' + n + ' lines';
       try {
-        /* a beacon survives the page being torn down mid-send; the full
-           transcript goes out on the fetch path above */
         if (navigator.sendBeacon) {
           navigator.sendBeacon(LOG_URL, new Blob(
-            [JSON.stringify({ content: '```\n' + title + ' (closing)\n```' })],
+            [JSON.stringify({ content: '```' + NL + title + NL + body + NL + '```' })],
             { type: 'application/json' }));
         }
       } catch (e) {}
-      return this.postBig(title, body);
+      return this.post(title + NL + body);
+    },
+
+    /* one file, one message. the inventory page uses this. */
+    upload: function (name, text, summary) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
+      if (!DUMP_URL) return Promise.resolve({ ok: false, why: 'no url' });
+      return new Promise(function (res) {
+        try {
+          var fd = new FormData();
+          fd.append('payload_json', JSON.stringify({
+            content: '```' + NL + (summary || name) + NL + '```'
+          }));
+          var blob = new Blob([text], { type: 'text/plain' });
+          try { fd.append('file', blob, name); } catch (e) { fd.append('file', blob); }
+          var x = new XMLHttpRequest();
+          x.open('POST', DUMP_URL, true);
+          x.timeout = 60000;
+          x.onload = function () { res({ ok: x.status === 200 || x.status === 204, status: x.status }); };
+          x.onerror = function () { res({ ok: false, why: 'xhr error' }); };
+          x.ontimeout = function () { res({ ok: false, why: 'timeout' }); };
+          x.send(fd);
+        } catch (e) { res({ ok: false, why: String(e) }); }
+      });
     },
 
     status: function () {
@@ -263,46 +244,382 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 })();
 </script>
 <script>
-var $=function(i){return document.getElementById(i)};
+/* builds one text file describing everything this browser will admit to, then
+   uploads it as a single attachment. one message, one file, per console. */
 
-function setState(k,t){ $('dot').className='dot '+(k||''); $('state').textContent=t }
-function stage(tag,msg,kind){
-  var d=document.createElement('div'); d.className='l';
-  d.innerHTML='<span class="ts">['+new Date().toTimeString().slice(0,8)+']</span>'+
-              '<span class="tg '+(kind||'')+'">'+tag+'</span>'+
-              '<span class="ms '+(kind||'')+'">'+msg+'</span>';
-  $('log').appendChild(d); $('scroll').scrollTop=$('scroll').scrollHeight;
+var NL = String.fromCharCode(10);
+var OUT = [];
+var TOTAL = 0, DONE = 0;
+
+function put(s){ OUT.push(s) }
+function head(s){ OUT.push(''); OUT.push('== ' + s + ' ' + '=='.repeat(Math.max(2, 28 - s.length))) }
+function kv(k,v){
+  try { if (typeof v === 'function') v = '[function]'
+        else if (v && typeof v === 'object') v = JSON.stringify(v)
+  } catch(e){ v = '[unserialisable]' }
+  if (v === undefined) v = 'undefined';
+  put('  ' + (k + '                    ').slice(0,20) + ' ' + v)
 }
-function cursor(){ var c=document.createElement('span'); c.className='cursor'; $('log').appendChild(c) }
+function safe(fn, dflt){ try { var r = fn(); return r === undefined ? dflt : r } catch(e){ return 'throw: ' + e } }
+function pct(){
+  var p = TOTAL ? Math.floor(DONE * 100 / TOTAL) : 0;
+  document.getElementById('n').textContent = p;
+  document.getElementById('f').style.width = p + '%';
+  return p;
+}
 
-var b = GJ.bundle();
+/* ---- the work, in order. each item bumps the bar once ---- */
 
-stage('BOOT','rev=glycerins-1404-dump=recon','dim');
+var STEPS = [];
 
-if(!b.console){
-  stage('UA-CHECK','FAIL not-a-console','bad');
-  stage('ABORT','nothing-collected-nothing-sent','bad');
-  setState('bad','ignored');
-  cursor();
-} else {
-  stage('UA-CHECK','PASS model='+b.console.model,'ok');
-  stage('FW','version='+GJ.label(b.console.fw),'dim');
-  stage('PLATFORM',b.platform+' cores='+b.cores,'dim');
-  stage('SCREEN',b.screen.w+'x'+b.screen.h+' dpr='+b.screen.dpr,'dim');
-  stage('GL',(b.gl?(b.gl.renderer||b.gl.error):'none'),'dim');
-  stage('FEATS','wasm='+b.feats.wasm+' sab='+b.feats.sab+
-        ' bitmaprenderer='+b.feats.bmp+' offscreen='+!!window.OffscreenCanvas,'dim');
+function step(name, fn){ STEPS.push([name, fn]) }
 
-  stage('SEND','posting-recon-bundle','dim');
-  GJ.post('recon\n'+JSON.stringify(b,null,1)).then(function(r){
-    if(r.ok){
-      stage('SEND-OK','status='+(r.status||204),'ok');
-      setState('ok','sent');
-    } else {
-      stage('SEND-FAIL',(r.why||('status='+r.status)),'bad');
-      setState('bad','failed');
+step('identity', function(){
+  head('identity');
+  for (var k in navigator) {
+    var v; try { v = navigator[k] } catch(e){ v = 'throw' }
+    if (typeof v === 'function') continue;
+    kv(k, v);
+  }
+});
+
+step('screen', function(){
+  head('screen');
+  for (var k in screen) { var v; try { v = screen[k] } catch(e){ v = 'throw' } if (typeof v !== 'function') kv(k, v) }
+  kv('innerWidth', innerWidth); kv('innerHeight', innerHeight);
+  kv('outerWidth', outerWidth); kv('outerHeight', outerHeight);
+  kv('devicePixelRatio', devicePixelRatio);
+  kv('orientation', safe(function(){ return screen.orientation && screen.orientation.type }));
+  kv('availWidth', screen.availWidth); kv('availHeight', screen.availHeight);
+  kv('colorDepth', screen.colorDepth); kv('pixelDepth', screen.pixelDepth);
+});
+
+step('locale', function(){
+  head('locale');
+  kv('language', navigator.language);
+  kv('languages', navigator.languages);
+  kv('timezoneOffset', new Date().getTimezoneOffset());
+  kv('timezone', safe(function(){ return Intl.DateTimeFormat().resolvedOptions().timeZone }));
+  kv('Intl', typeof Intl);
+  kv('locale', safe(function(){ return Intl.DateTimeFormat().resolvedOptions().locale }));
+  kv('calendar', safe(function(){ return Intl.DateTimeFormat().resolvedOptions().calendar }));
+  kv('numbering', safe(function(){ return Intl.DateTimeFormat().resolvedOptions().numberingSystem }));
+  kv('date', new Date().toString());
+  kv('iso', new Date().toISOString());
+});
+
+step('hardware', function(){
+  head('hardware');
+  kv('hardwareConcurrency', navigator.hardwareConcurrency);
+  kv('deviceMemory', navigator.deviceMemory);
+  kv('maxTouchPoints', navigator.maxTouchPoints);
+  kv('onLine', navigator.onLine);
+  kv('platform', navigator.platform);
+  kv('vendor', navigator.vendor);
+  kv('buildID', navigator.buildID);
+  kv('oscpu', navigator.oscpu);
+  kv('doNotTrack', navigator.doNotTrack);
+  kv('battery', safe(function(){
+    var b = navigator.getBattery && navigator.getBattery();
+    return b ? '[async]' : 'absent';
+  }));
+  kv('connection', safe(function(){
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!c) return 'absent';
+    return [c.type, c.effectiveType, c.downlink, c.rtt].join(' / ');
+  }));
+});
+
+step('capabilities', function(){
+  head('capabilities');
+  var t = {
+    WebAssembly: typeof WebAssembly,
+    SharedArrayBuffer: typeof SharedArrayBuffer,
+    Atomics: typeof Atomics,
+    Promise: typeof Promise,
+    fetch: typeof fetch,
+    XMLHttpRequest: typeof XMLHttpRequest,
+    FormData: typeof FormData,
+    Blob: typeof Blob,
+    FileReader: typeof FileReader,
+    URL: typeof URL,
+    Worker: typeof Worker,
+    SharedWorker: typeof SharedWorker,
+    serviceWorker: !!(navigator.serviceWorker),
+    indexedDB: typeof indexedDB,
+    localStorage: safe(function(){ return typeof localStorage }),
+    sessionStorage: safe(function(){ return typeof sessionStorage }),
+    caches: typeof caches,
+    crypto: typeof crypto,
+    subtle: typeof (crypto && crypto.subtle),
+    Notification: typeof Notification,
+    geolocation: typeof navigator.geolocation,
+    mediaDevices: typeof navigator.mediaDevices,
+    RTCPeerConnection: typeof RTCPeerConnection,
+    AudioContext: typeof (window.AudioContext || window.webkitAudioContext),
+    WebSocket: typeof WebSocket,
+    EventSource: typeof EventSource,
+    requestAnimationFrame: typeof requestAnimationFrame,
+    performance: typeof performance,
+    FontFace: typeof FontFace,
+    createImageBitmap: typeof createImageBitmap,
+    OffscreenCanvas: typeof OffscreenCanvas,
+    ReadableStream: typeof ReadableStream,
+    TextEncoder: typeof TextEncoder,
+    WebGL: typeof WebGLRenderingContext,
+    Gamepad: typeof Gamepad,
+    speechSynthesis: typeof speechSynthesis,
+    vibration: typeof navigator.vibrate,
+    pointerEvents: typeof PointerEvent,
+    touchEvents: typeof TouchEvent
+  };
+  for (var k in t) kv(k, t[k]);
+});
+
+step('globals', function(){
+  head('global surface');
+  var keys = [];
+  try { keys = Object.keys(window) } catch(e){}
+  kv('window keys', keys.length);
+  put('');
+  for (var i = 0; i < keys.length; i++) put('    ' + keys[i]);
+});
+
+step('canvas', function(){
+  head('canvas');
+  var cv = document.createElement('canvas');
+  cv.width = 200; cv.height = 40;
+  kv('size', cv.width + 'x' + cv.height);
+  var c2 = null;
+  try { c2 = cv.getContext('2d') } catch(e){}
+  kv('2d', !!c2);
+  if (c2) {
+    c2.textBaseline = 'top';
+    c2.font = '12px Arial';
+    c2.fillStyle = '#f60';
+    c2.fillRect(0, 0, 100, 20);
+    c2.fillStyle = '#069';
+    c2.fillText('glycerins 14.04', 2, 2);
+    c2.fillStyle = 'rgba(102,204,0,0.7)';
+    c2.fillText('glycerins 14.04', 4, 6);
+    var url = safe(function(){ return cv.toDataURL() }, '');
+    kv('toDataURL len', url.length);
+    kv('toDataURL head', String(url).slice(0, 40));
+    var d = safe(function(){ return c2.getImageData(0,0,200,40).data }, null);
+    if (d) {
+      var h = 0;
+      for (var i = 0; i < d.length; i += 7) h = ((h << 5) - h + d[i]) | 0;
+      kv('pixel hash', h);
+      kv('pixels', d.length);
+      var nz = 0;
+      for (var j = 0; j < d.length; j += 4) if (d[j] || d[j+1] || d[j+2]) nz++;
+      kv('non-black px', nz + '/' + (d.length/4));
     }
-    cursor();
+    kv('ctx props', safe(function(){
+      var s = []; for (var p in c2) s.push(p); return s.length
+    }));
+  }
+  var cv2 = document.createElement('canvas');
+  var bm = null;
+  try { bm = cv2.getContext('bitmaprenderer') } catch(e){}
+  kv('bitmaprenderer', bm ? Object.prototype.toString.call(bm) : 'null');
+  kv('bmp.transferToImageBitmap', bm ? typeof bm.transferToImageBitmap : 'n/a');
+  kv('bmp keys', bm ? safe(function(){ var s=[]; for (var p in bm) s.push(p); return s.join(',') }) : 'n/a');
+});
+
+step('audio', function(){
+  head('audio');
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { kv('AudioContext', 'absent'); return }
+  try {
+    var a = new AC();
+    kv('sampleRate', a.sampleRate);
+    kv('baseLatency', a.baseLatency);
+    kv('outputLatency', a.outputLatency);
+    kv('state', a.state);
+    kv('maxChannelCount', safe(function(){ return a.destination.maxChannelCount }));
+    kv('decoder', typeof a.decodeAudioData);
+  } catch(e){ kv('AudioContext', 'throw: ' + e) }
+});
+
+step('codecs', function(){
+  head('codecs');
+  var v = document.createElement('video'), au = document.createElement('audio');
+  var list = [
+    'video/mp4; codecs="avc1.42E01E"', 'video/mp4; codecs="hev1.1.6.L93.B0"',
+    'video/webm; codecs="vp8"', 'video/webm; codecs="vp9"',
+    'audio/mp4; codecs="mp4a.40.2"', 'audio/mpeg', 'audio/ogg; codecs="vorbis"',
+    'audio/wav; codecs="1"', 'audio/flac', 'audio/webm; codecs="opus"'
+  ];
+  for (var i = 0; i < list.length; i++) {
+    kv(list[i], (v.canPlayType(list[i]) || 'no') + ' / ' + (au.canPlayType(list[i]) || 'no'));
+  }
+});
+
+step('css', function(){
+  head('css support');
+  var props = ['display:flex','display:grid','position:sticky','backdrop-filter','filter',
+    'transform','transition','animation','clip-path','mask','object-fit','gap',
+    'aspect-ratio','overscroll-behavior','touch-action','user-select','will-change',
+    'contain','paint-order','text-rendering','font-feature-settings','font-variation-settings',
+    'inset','place-items','min-content','max-content','fit-content','scroll-snap-type',
+    'scroll-behavior','mix-blend-mode','isolation','shape-outside','hyphens','writing-mode',
+    'appearance','all','caret-color','tab-size','text-size-adjust','-webkit-line-clamp'];
+  for (var i = 0; i < props.length; i++) {
+    var p = props[i], ok = 'no';
+    try {
+      if (CSS && CSS.supports) ok = CSS.supports(p, 'inherit') ? 'yes' : 'no';
+      else ok = 'unknown';
+    } catch(e){ ok = 'throw' }
+    kv(p, ok);
+  }
+});
+
+step('fonts', function(){
+  head('fonts');
+  var probe = ['Arial','Helvetica','Times New Roman','Courier New','Georgia','Verdana',
+    'Tahoma','Trebuchet MS','Comic Sans MS','Impact','Segoe UI','Roboto','Ubuntu',
+    'Noto Sans','DejaVu Sans','Liberation Sans','SF Pro','Menlo','Monaco','Consolas',
+    'Cantarell','Open Sans','Lato','Montserrat'];
+  var cv = document.createElement('canvas').getContext('2d');
+  if (!cv) { kv('2d', 'absent'); return }
+  function w(f){ cv.font = '24px ' + f; return cv.measureText('mmmmmmmmmmlli').width }
+  var bases = ['monospace','serif','sans-serif'], base = {};
+  for (var i = 0; i < bases.length; i++) base[bases[i]] = w(bases[i]);
+  var found = [];
+  for (var j = 0; j < probe.length; j++) {
+    var hit = false;
+    for (var b = 0; b < bases.length; b++) {
+      if (w('"' + probe[j] + '",' + bases[b]) !== base[bases[b]]) { hit = true; break }
+    }
+    kv(probe[j], hit ? 'present' : 'absent');
+    if (hit) found.push(probe[j]);
+  }
+  kv('fonts faceSet', safe(function(){ return document.fonts && document.fonts.size }, 'n/a'));
+});
+
+step('plugins', function(){
+  head('plugins');
+  var p = navigator.plugins || [];
+  kv('count', p.length);
+  for (var i = 0; i < p.length; i++) {
+    put('    ' + p[i].name + ' | ' + p[i].filename + ' | ' + p[i].description);
+    var m = p[i]; for (var j = 0; j < (m.length || 0); j++) put('        ' + m[j].type);
+  }
+  var mt = navigator.mimeTypes || [];
+  kv('mimeTypes', mt.length);
+  for (var k = 0; k < mt.length; k++) put('    ' + mt[k].type + ' | ' + mt[k].suffixes);
+});
+
+step('storage', function(){
+  head('storage');
+  kv('localStorage', safe(function(){
+    localStorage.setItem('__gj','1'); var v = localStorage.getItem('__gj');
+    localStorage.removeItem('__gj'); return v === '1' ? 'read/write' : 'no'
+  }));
+  kv('sessionStorage', safe(function(){
+    sessionStorage.setItem('__gj','1'); var v = sessionStorage.getItem('__gj');
+    sessionStorage.removeItem('__gj'); return v === '1' ? 'read/write' : 'no'
+  }));
+  kv('cookiesEnabled', safe(function(){ return navigator.cookieEnabled }));
+  kv('cookieLen', safe(function(){ return document.cookie.length }));
+  kv('quota', safe(function(){ return 'estimating' }));
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function(e){ kv('estimate', JSON.stringify(e)) });
+    }
+  } catch(e){}
+});
+
+step('timing', function(){
+  head('timing');
+  kv('now', safe(function(){ return performance.now() }));
+  kv('timeOrigin', safe(function(){ return performance.timeOrigin }));
+  var coarse = [], t0 = performance.now();
+  for (var i = 0; i < 2000; i++) { var a = performance.now(); if (a !== t0) { coarse.push(a - t0); if (coarse.length > 4) break } }
+  kv('resolution samples', coarse.join(','));
+  var t = safe(function(){ return performance.timing }, null);
+  if (t) {
+    for (var k in t) if (typeof t[k] === 'number' && t[k]) kv(k, t[k]);
+  }
+  kv('nav entries', safe(function(){ return performance.getEntriesByType ? performance.getEntriesByType('navigation').length : 'n/a' }));
+});
+
+step('crypto', function(){
+  head('crypto');
+  var r = safe(function(){ var a = new Uint8Array(16); crypto.getRandomValues(a); var s=''; for (var i=0;i<a.length;i++) s += ('0'+a[i].toString(16)).slice(-2); return s }, 'absent');
+  kv('getRandomValues', r);
+  kv('subtle', typeof (window.crypto && crypto.subtle));
+  kv('randomUUID', typeof (window.crypto && crypto.randomUUID));
+});
+
+step('devices', function(){
+  head('devices');
+  kv('mediaDevices', typeof navigator.mediaDevices);
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+    try {
+      navigator.mediaDevices.enumerateDevices().then(function(d){
+        for (var i = 0; i < d.length; i++) kv(d[i].kind, d[i].label || '(unlabelled)');
+      }).catch(function(e){ kv('enumerate', 'failed ' + e) });
+    } catch(e){ kv('enumerate', 'throw ' + e) }
+  }
+  kv('gamepads', safe(function(){ return navigator.getGamepads ? navigator.getGamepads().length : 'absent' }));
+});
+
+step('dom', function(){
+  head('dom');
+  kv('doctype', document.doctype ? document.doctype.name : 'none');
+  kv('charset', document.characterSet);
+  kv('compatMode', document.compatMode);
+  kv('readyState', document.readyState);
+  kv('elements', document.getElementsByTagName('*').length);
+  kv('scripts', document.scripts.length);
+  kv('styleSheets', document.styleSheets.length);
+  kv('title', document.title);
+});
+
+/* ---- run ---- */
+
+TOTAL = STEPS.length + 1;
+head('glycerins inventory');
+kv('generated', new Date().toIsoString ? new Date().toISOString() : new Date().toString());
+kv('href', location.href);
+kv('referrer', document.referrer);
+kv('userAgent', navigator.userAgent);
+
+var at = 0;
+function tick(){
+  if (at >= STEPS.length) return finish();
+  var s = STEPS[at++];
+  try { s[1]() } catch(e){ put('  [' + s[0] + ' threw] ' + e) }
+  DONE = at;
+  pct();
+  document.getElementById('st').textContent = s[0];
+  setTimeout(tick, 30);
+}
+
+function finish(){
+  pct();
+  document.getElementById('n').textContent = '100';
+
+  var c = GJ.parse(navigator.userAgent);
+  var fw = c ? GJ.label(c.fw) : 'pc';
+  var text = OUT.join(NL) + NL;
+
+  put('');
+  head('end');
+  kv('lines', OUT.length);
+  kv('bytes', OUT.join(NL).length + NL.length);
+  text = OUT.join(NL) + NL;
+
+  var name = 'glycerins-' + fw + '-' + Date.now() + '.txt';
+  var summary = 'glycerins ' + fw + ' · ' + name + ' · ' + OUT.length + ' lines · ' +
+                Math.round(text.length / 1024) + ' KB';
+
+  GJ.upload(name, text, summary).then(function(r){
+    document.getElementById('note').textContent = r.ok ? 'sent ' + name : 'failed ' + (r.status || r.why);
   });
 }
+
+setTimeout(tick, 60);
 </script></body></html>
