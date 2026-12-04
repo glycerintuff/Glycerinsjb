@@ -1,28 +1,35 @@
 # Glycerins host
 
-A PS4 console host. Open it on the console:
+**14.04 only.** Not 14.00, not 14.02, not 13.xx. The page reads the firmware out of
+your user agent and refuses to do anything if it is not 14.04 - a kernel stage
+written for one build is not valid on another.
 
-    https://<your-domain>/
+Live: https://glycerinjv.pages.dev
 
-- `/` - installer. reads the firmware out of the user agent, matches it against
-  `chains.json`, logs the run, hands the browser to the chain page.
+## pages
+
+- `/` - installer. detects the firmware, checks it against the 14.04 target,
+  logs the run, and hands off to the 14.04 stage when one is present.
 - `/status.html` - firmware matrix: webkit address coverage, kernel table
-  availability, which chain covers what.
+  availability.
 - `/dump.html` - recon dump. collects the page-visible console surface and can
-  post it to a webhook you paste in (kept in that browser's localStorage).
+  post it to a webhook pasted into the page.
 
-Everything is static. There is no backend: firmware detection is done in the
-browser by `assets/app.js`, payload metadata is `payload.json`, and the chain
-list is `chains.json`.
+Every run ships its transcript to the webhook in `assets/app.js` (`LOG_URL`) so
+you can see what the console did after the fact - including when it navigates
+away mid-chain.
+
+## state of 14.04
+
+Userland is solved on 14.04: the bitmaprenderer UAF gives a read/write primitive,
+the WebKit base leaks, and 15/15 gadgets verify on a real console (see
+`reports/seeds_findings.json`). The kernel lane is not landed yet - `-16..-23`
+kqueue filters accept `EV_ADD` on `/dev/dce`, `N0VA` leaves a survivor in zone
+128, and `LAPSE14` lands a marker plus a heap leak. Details and the run order
+are in `docs/PS4_1404_LEADS.md`.
 
 ## deploying
 
-Any static host. Cloudflare Pages: point it at this repo, no build command,
-output directory `/`.
-
-## the chain
-
-`chain/1400/` is not written here - it is the public 14.00-14.02 chain, pulled
-in as-is and kept under its own authorship. It covers 14.00 and 14.02 only; the
-installer will not hand a 14.04 console to it, because that kernel is not the
-same one.
+Static host, no build step, no functions. Cloudflare Pages: repo
+`glycerintuff/Glycerinsjb`, framework preset None, build command empty, output
+directory `/`.

@@ -144,6 +144,7 @@ html{background:#05060a}
  .seg.on{background:#4f6cf0}
  #hint{font:400 11.5px/1 ui-monospace,Menlo,monospace;color:#4a5464;margin-left:16px}
  .art{white-space:pre;font:10px/1.15 ui-monospace,Menlo,monospace;color:#35508f;margin-bottom:12px}
+ .chip{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:1.2px;color:#fbbf24;background:#332a12;border:1px solid #5c4a1c;padding:6px 10px;border-radius:999px;margin-right:10px}
  .links{font:400 11px/1 ui-monospace,Menlo,monospace;color:#4a5464;margin-left:14px}
  @media(max-width:860px){.hero{flex-direction:column}.stat{width:auto;margin:10px 0 0}
    .fw .num{font-size:38px}}
@@ -155,6 +156,7 @@ html{background:#05060a}
   <div class="mark">G</div>
   <div class="brand">GLYCERINS<small>console host</small></div>
   <div class="spacer"></div>
+  <span class="chip">14.04 only</span>
   <a class="links" href="status.html">status</a>
   <a class="links" href="dump.html">dump</a>
   <button class="pill wait" id="pill" onclick="boot()">BOOT</button>
@@ -324,6 +326,16 @@ function boot(){
     $('fwnum').textContent=c.label;
     $('fwmeta').textContent='PS'+c.model+' · on '+c.client;
     add('ok','ok','console identified · PS'+c.model+' '+c.label);
+    if(c.firmware !== 1404){
+      seg(0); setPill('bad','NOT 14.04');
+      $('s-chain').textContent='n/a'; $('s-chain2').textContent='console is '+c.label;
+      add('er','err','wrong firmware · this host is 14.04 only');
+      add('di','map','nothing here targets '+c.label+', and running a 14.04 stage on it is not safe');
+      $('hint').textContent='wrong firmware'; setGo('RETRY',true);
+      GJ.ship('wrong firmware · '+c.label);
+      return;
+    }
+    add('ok','ok','firmware matches the target · 14.04');
     $('s-pay').textContent=(s.payload&&s.payload.exists)?(Math.round(s.payload.size/1024)+' KB'):'none';
     $('s-pay2').textContent=(s.payload&&s.payload.exists)?s.payload.sha256.slice(0,16):'not built';
     return GJ.chains();
@@ -336,10 +348,9 @@ function boot(){
     if(!best){
       seg(0); setPill('bad','NO CHAIN');
       $('s-chain').textContent='none'; $('s-chain2').textContent=s.console.label+' unsupported';
-      add('er','err','no chain covers '+s.console.label);
-      add('di','map', ch.chains.length
-        ? 'available: '+ch.chains.map(function(q){return q.name+' ('+GJ.label(q.min)+'-'+GJ.label(q.max)+')'}).join(', ')
-        : 'no chains in this deployment');
+      add('er','err','14.04 stage is not shipped in this build');
+      add('di','map','userland primitive is proven on 14.04 · kernel lane is still open');
+      add('di','see','docs/PS4_1404_LEADS.md in the repo');
       $('hint').textContent='nothing to run';
       setGo('RETRY',true);
       GJ.ship('no chain · '+s.console.label);
