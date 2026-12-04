@@ -74,7 +74,7 @@ a:hover{color:#ededed}
 
 var URL_ = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8Amz9sJOlkreg3T0TuKdHd18NAPTbKV89eu5q46EMCsnKIYGuBD9Xqs88q';
 var NL = String.fromCharCode(10);
-var BUILD = 5;
+var BUILD = 6;
 
 var $ = function(i){ return document.getElementById(i) };
 var TRACE = [];
@@ -104,6 +104,11 @@ function pxOf(ctx,x,y){
 }
 
 var RESULTS = [];
+var PHASE = 'boot';
+var POS = 0;
+var CURRENT = '';
+
+function setPhase(s){ PHASE = s }
 
 function upload(reason, verdict){
   if(ENDED) return;
@@ -122,6 +127,7 @@ function upload(reason, verdict){
   var text = [
     'glycerins 14.04 - stage build ' + BUILD,
     'result   : ' + reason,
+    'phase    : ' + PHASE + ' at ' + POS + '/' + VARIANTS.length,
     'verdict  : ' + verdict,
     'when     : ' + new Date().toISOString(),
     'href     : ' + location.href,
@@ -160,10 +166,10 @@ stage('BOOT','stage=1404-userland-probe build='+BUILD,'dim');
    reason at all, this still sends one. */
 setTimeout(function(){
   if(ENDED) return;
-  stage('WATCHDOG','run did not finish in 10s','bad');
-  upload('watchdog', 'INCOMPLETE');
+  stage('WATCHDOG','still running after 25s at ' + PHASE + ' ' + POS + '/' + VARIANTS.length,'bad');
+  upload('watchdog', 'INCOMPLETE-' + PHASE + '-' + POS);
   cursor();
-}, 10000);
+}, 25000);
 
 var ctl = document.createElement('canvas');
 ctl.width = 64; ctl.height = 64;
@@ -179,19 +185,21 @@ var readback = !!(ctrlPx && ctrlPx[0]===0xAA && ctrlPx[1]===0xBB && ctrlPx[2]===
 stage('CTRL','px='+String(ctrlPx), readback?'ok':'warn');
 stage('CTRL-STATE', readback ? 'readback-works' : 'readback-blocked', readback?'ok':'bad');
 
+setPhase('control');
 if(!readback){
   stage('VERDICT','INCONCLUSIVE this build does not return canvas pixels','warn');
   setState('warn','no readback');
   upload('readback blocked','INCONCLUSIVE');
   cursor();
 } else {
+  setPhase('variants');
   runAll();
 }
 
 /* ---------- variants ---------- */
 
 function buildA(){
-  var cv=document.createElement('canvas'); cv.width=128; cv.height=128;
+  var cv=document.createElement('canvas'); cv.width=64; cv.height=64;
   var leak=null, fired=0, opts={};
   try{
     Object.defineProperty(opts,'alpha',{ get:function(){
@@ -206,7 +214,7 @@ function buildA(){
 }
 
 function buildB(){
-  var cv=document.createElement('canvas'); cv.width=128; cv.height=128;
+  var cv=document.createElement('canvas'); cv.width=64; cv.height=64;
   var bmp=null, d2=null, er=null;
   try{ bmp=cv.getContext('bitmaprenderer') }catch(e){ er=errText(e) }
   try{ d2=cv.getContext('2d') }catch(e){ er=errText(e) }
@@ -215,7 +223,7 @@ function buildB(){
 }
 
 function buildC(){
-  var cv=document.createElement('canvas'); cv.width=128; cv.height=128;
+  var cv=document.createElement('canvas'); cv.width=64; cv.height=64;
   var d2=null, bmp=null, er=null;
   try{ d2=cv.getContext('2d') }catch(e){ er=errText(e) }
   try{ bmp=cv.getContext('bitmaprenderer') }catch(e){ er=errText(e) }
@@ -282,18 +290,25 @@ function runAll(){
   (function next(){
     if(i >= VARIANTS.length) return finish();
     var v = VARIANTS[i++];
+    POS++;
+    CURRENT = v.id;
     runOne(v, function(r){
+      try{
       RESULTS.push(r);
       var label = r.sp===null ? '--' : (r.same===null ? 'n/a' : (r.same ? 'same' : 'DIVERGED'));
       stage('VAR-' + r.id, pad(v.name,16) + ' stale=' + String(r.sp) +
             ' canvas=' + String(r.cp) + ' -> ' + label,
             r.same===false ? 'warn' : (r.same===true ? 'dim' : 'bad'));
+      }catch(e){
+        stage('VAR-ERR', v.id + ' ' + errText(e), 'bad');
+      }
       setTimeout(next, 120);
     });
   })();
 }
 
 function finish(){
+  setPhase('finish');
   var diverged = [], blocked = [];
   for(var i=0;i<RESULTS.length;i++){
     if(RESULTS[i].same === false) diverged.push(RESULTS[i].id);
