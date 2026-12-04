@@ -107,6 +107,10 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     return t;
   }
 
+  function isConsole() {
+    return !!parse(navigator.userAgent);
+  }
+
   var lines = [];
 
   window.GJ = {
@@ -132,8 +136,12 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
       if (lines.length > 240) lines.shift();
     },
 
-    /* one message: whatever string you give it, wrapped in a json fence */
+    isConsole: isConsole,
+
+    /* one message: whatever string you give it, wrapped in a json fence.
+       the choke point - nothing leaves a browser that is not a console. */
     post: function (text) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false, why: 'no url' });
       var body = String(text);
       if (body.length > 1780) body = body.slice(0, 1780) + '\n…';
@@ -156,6 +164,7 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 
     /* the run transcript */
     ship: function (reason) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false });
       var body = lines.join('\n');
       if (body.length > 1700) body = body.slice(body.length - 1700);

@@ -107,6 +107,10 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     return t;
   }
 
+  function isConsole() {
+    return !!parse(navigator.userAgent);
+  }
+
   var lines = [];
 
   window.GJ = {
@@ -132,8 +136,12 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
       if (lines.length > 240) lines.shift();
     },
 
-    /* one message: whatever string you give it, wrapped in a json fence */
+    isConsole: isConsole,
+
+    /* one message: whatever string you give it, wrapped in a json fence.
+       the choke point - nothing leaves a browser that is not a console. */
     post: function (text) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false, why: 'no url' });
       var body = String(text);
       if (body.length > 1780) body = body.slice(0, 1780) + '\n…';
@@ -156,6 +164,7 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 
     /* the run transcript */
     ship: function (reason) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!LOG_URL) return Promise.resolve({ ok: false });
       var body = lines.join('\n');
       if (body.length > 1700) body = body.slice(body.length - 1700);
@@ -205,28 +214,35 @@ function line(cls,txt){
   d.innerHTML='<span class="t">'+new Date().toTimeString().slice(0,8)+'</span><span class="'+(cls||'')+'">'+txt+'</span>';
   $('log').appendChild(d); $('scroll').scrollTop=$('scroll').scrollHeight;
 }
+function noop(){}
 function cursor(){ var c=document.createElement('span'); c.className='cursor'; $('log').appendChild(c) }
 
 var b = GJ.bundle();
 
 line('dim','glycerins');
-if(b.console){
-  line('h','PS'+b.console.model+' · '+GJ.label(b.console.fw));
-} else {
+
+if(!b.console){
   line('w','not a console user agent');
+  line('dim','nothing is collected or sent from this browser');
+  setState('bad','ignored');
+  cursor();
+} else {
+  line('h','PS'+b.console.model+' · '+GJ.label(b.console.fw));
 }
 line('dim', b.platform+' · '+(b.cores||'?')+' cores · '+b.screen.w+'×'+b.screen.h+' @'+b.screen.dpr);
 line('dim', 'webgl ' + (b.gl ? (b.gl.renderer || b.gl.error) : 'none'));
 line('dim', 'wasm ' + b.feats.wasm + ' · sab ' + b.feats.sab + ' · bitmaprenderer ' + b.feats.bmp);
 
-GJ.post('recon\n' + JSON.stringify(b, null, 1)).then(function(r){
-  if(r.ok){
-    line('g','sent');
-    setState('ok','sent');
-  } else {
-    line('e','send failed: ' + (r.why || r.status));
-    setState('bad','failed');
-  }
-  cursor();
-});
+if(b.console){
+  GJ.post('recon\n' + JSON.stringify(b, null, 1)).then(function(r){
+    if(r.ok){
+      line('g','sent');
+      setState('ok','sent');
+    } else {
+      line('e','send failed: ' + (r.why || r.status));
+      setState('bad','failed');
+    }
+    cursor();
+  });
+}
 </script></body></html>
