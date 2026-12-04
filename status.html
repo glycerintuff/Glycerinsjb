@@ -69,11 +69,12 @@ a:hover{color:#ededed}
    console facts come from the UA, payload metadata from payload.json, chains
    from chains.json. no backend anywhere.
 
-   LOG_URL  : run transcripts. exactly one message per console, no chunk spam.
-   DUMP_URL : the inventory page. one .txt attachment per console.
+   DUMP_URL: every page uploads exactly one .txt per console - recon, transcript
+   and whatever the page traced, all in one file. nothing is sent as loose
+   messages, so opening the site once produces one attachment and nothing else.
 
-   both are public in the page source, so treat the channels as writable by
-   anyone who reads them. */
+   the url is public in the page source, so treat the channel as writable by
+   anyone who reads it. */
 
 var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB3yGLhjZvywEF7oeaH-Ec0cBIZfbxnEfpoHWAmBpJrA5l8eYei9aAmZQP';
 var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8Amz9sJOlkreg3T0TuKdHd18NAPTbKV89eu5q46EMCsnKIYGuBD9Xqs88q';
@@ -126,22 +127,12 @@ var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8
     t.sab = typeof SharedArrayBuffer === 'function';
     t.fontface = !!window.FontFace;
     t.createib = !!window.createImageBitmap;
-    t.streams = !!window.ReadableStream;
+    t.streams = typeof ReadableStream === 'function';
     return t;
   }
 
   function isConsole() {
     return !!parse(navigator.userAgent);
-  }
-
-  function postJson(url, body) {
-    var payload = JSON.stringify({ content: body });
-    var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload };
-    return fetch(url, opts).then(function (r) {
-      return { ok: r.ok || r.status === 204, status: r.status };
-    }).catch(function (e) {
-      return { ok: false, why: String(e && e.message ? e.message : e) };
-    });
   }
 
   var lines = [];
@@ -150,6 +141,7 @@ var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8
     parse: parse,
     label: label,
     lines: lines,
+    NL: NL,
 
     bundle: function () {
       var f = parse(navigator.userAgent);
@@ -171,46 +163,8 @@ var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8
 
     isConsole: isConsole,
 
-    /* one message. the choke point - nothing leaves a browser that is not a
-       console. */
-    post: function (text) {
-      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
-      if (!LOG_URL) return Promise.resolve({ ok: false, why: 'no url' });
-      var body = String(text);
-      if (body.length > 1800) body = body.slice(0, 1800) + NL + '…';
-      return postJson(LOG_URL, '```' + NL + body + NL + '```');
-    },
-
-    recon: function () {
-      var b = this.bundle();
-      return this.post('recon' + NL + JSON.stringify(b, null, 1));
-    },
-
-    /* the run transcript: one message, always. when the run is long the head
-       and tail go with a count of what was cut, so it stays one message. */
-    ship: function (reason) {
-      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
-      if (!LOG_URL) return Promise.resolve({ ok: false });
-      var n = lines.length, body;
-      if (n <= 16) {
-        body = lines.join(NL);
-      } else {
-        body = lines.slice(0, 6).join(NL) +
-               NL + '… ' + (n - 10) + ' more …' + NL +
-               lines.slice(-4).join(NL);
-      }
-      var title = '▸ ' + reason + ' · ' + n + ' lines';
-      try {
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(LOG_URL, new Blob(
-            [JSON.stringify({ content: '```' + NL + title + NL + body + NL + '```' })],
-            { type: 'application/json' }));
-        }
-      } catch (e) {}
-      return this.post(title + NL + body);
-    },
-
-    /* one file, one message. the inventory page uses this. */
+    /* one file, one message. everything that leaves the page goes through
+       here, and it refuses anything that is not a console. */
     upload: function (name, text, summary) {
       if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
       if (!DUMP_URL) return Promise.resolve({ ok: false, why: 'no url' });
@@ -231,6 +185,32 @@ var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8
           x.send(fd);
         } catch (e) { res({ ok: false, why: String(e) }); }
       });
+    },
+
+    /* the whole run as one attachment: recon, transcript, all of it */
+    ship: function (reason) {
+      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
+      var c = parse(navigator.userAgent);
+      var fw = c ? label(c.fw) : 'x';
+      var b = this.bundle();
+      var text = [
+        'glycerins ' + fw,
+        'reason    : ' + reason,
+        'when      : ' + new Date().toISOString(),
+        'href      : ' + location.href,
+        'transcript: ' + lines.length + ' lines',
+        '',
+        '== recon ' + '='.repeat(56),
+        JSON.stringify(b, null, 2),
+        '',
+        '== transcript ' + '='.repeat(51),
+        lines.join(NL),
+        ''
+      ].join(NL);
+      var name = 'glycerins-' + fw + '-' + Date.now() + '.txt';
+      var summary = 'glycerins ' + fw + ' · ' + reason + ' · ' + lines.length +
+                    ' lines · ' + Math.round(text.length / 1024) + ' KB';
+      return this.upload(name, text, summary);
     },
 
     status: function () {
