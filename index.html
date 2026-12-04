@@ -19,72 +19,38 @@ a:hover{color:#ededed}
 ::selection{background:#233046}
 </style>
 <style>
- body{min-height:100vh;display:flex;flex-direction:column}
- header{display:flex;align-items:center;padding:20px 28px;border-bottom:1px solid #171717}
- .wordmark{font-size:13px;letter-spacing:.22em;text-transform:uppercase}
- .state{margin-left:28px;display:flex;align-items:center;font-size:11px;color:#6b6b6b;
-   letter-spacing:.08em;text-transform:uppercase}
- .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3a;margin-right:8px}
+ html,body{height:100%}
+ body{display:flex;flex-direction:column;overflow:hidden}
+ header{flex:0 0 auto;display:flex;align-items:center;
+   padding:14px 22px;border-bottom:1px solid #171717}
+ .wordmark{font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+ .state{margin-left:auto;display:flex;align-items:center;
+   font:11px ui-monospace,Menlo,monospace;color:#6b6b6b;letter-spacing:.06em}
+ .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3a;margin-right:9px}
  .dot.ok{background:#5fbf7f}
  .dot.bad{background:#e5484d}
  .dot.wait{background:#8ab4ff}
- nav{margin-left:auto}
- nav a{color:#6b6b6b;font-size:12px;margin-left:24px;letter-spacing:.04em}
- main{flex:1;width:100%;max-width:700px;margin:0 auto;padding:64px 28px 48px}
- .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5c5c5c}
- .fw{font-size:58px;font-weight:300;letter-spacing:-.03em;line-height:1.05;margin:16px 0 8px}
- .sub{font-size:13px;color:#6b6b6b}
- dl{margin:44px 0 0;border-top:1px solid #171717}
- .r{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #171717;font-size:13px}
- .r dt{color:#6b6b6b;font-weight:400}
- .r dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#d4d4d4}
- .logwrap{margin-top:44px}
- #log{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.95;
-   color:#8a8a8a;min-height:104px;white-space:pre-wrap;word-break:break-word}
- .t{color:#3f3f3f;margin-right:12px}
+ main{flex:1 1 auto;min-height:0;overflow:auto;padding:18px 22px 26px}
+ #log{font:12.5px/1.95 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9a9a9a}
+ .l{white-space:pre-wrap;word-break:break-word}
+ .t{color:#3a3a3a;margin-right:14px}
+ .h{color:#e0e0e0}
  .e{color:#e5484d}
- .h{color:#d4d4d4}
- footer{border-top:1px solid #171717;padding:16px 28px;display:flex;align-items:center}
- .btn{background:transparent;border:1px solid #2a2a2a;color:#ededed;border-radius:6px;
-   padding:9px 20px;font:500 12px/1 inherit;letter-spacing:.06em;cursor:pointer}
- .btn:hover{background:#141414}
- .btn[disabled]{color:#4a4a4a;border-color:#1c1c1c;cursor:default}
- .target{margin-left:auto;font-size:11px;color:#3f3f3f;letter-spacing:.12em;text-transform:uppercase}
- @media(max-width:560px){
-   header{padding:16px 18px} main{padding:40px 18px 32px}
-   .fw{font-size:44px} nav a{margin-left:16px}
- }
+ .w{color:#d6a44c}
+ .g{color:#5fbf7f}
+ .cursor{display:inline-block;width:7px;height:13px;background:#4a4a4a;
+   vertical-align:-2px;animation:blink 1.05s steps(1,end) infinite}
+ @keyframes blink{50%{opacity:0}}
 </style>
 </head>
 <body>
 
 <header>
   <span class="wordmark">Glycerins</span>
-  <span class="state"><span class="dot" id="dot"></span><span id="state">idle</span></span>
-  <nav><a href="status.html">status</a><a href="dump.html">dump</a></nav>
+  <span class="state"><span class="dot wait" id="dot"></span><span id="state">starting</span></span>
 </header>
 
-<main>
-  <div class="eyebrow">firmware</div>
-  <div class="fw" id="fwnum">—</div>
-  <div class="sub" id="fwmeta">reading this browser</div>
-
-  <dl>
-    <div class="r"><dt>console</dt><dd id="d-console">—</dd></div>
-    <div class="r"><dt>chain</dt><dd id="d-chain">—</dd></div>
-    <div class="r"><dt>payload</dt><dd id="d-pay">—</dd></div>
-  </dl>
-
-  <div class="logwrap">
-    <div class="eyebrow">log</div>
-    <div id="log" style="margin-top:12px"></div>
-  </div>
-</main>
-
-<footer>
-  <button class="btn" id="go" onclick="boot()" disabled>run</button>
-  <a class="target" href="payload.bin">payload</a>
-</footer>
+<main id="scroll"><div id="log"></div></main>
 
 <script>
 /* static replacement for host/server.py's /api/* on a static host.
@@ -176,94 +142,101 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 </script>
 <script>
 var $ = function(i){ return document.getElementById(i) };
+var ENDED = false;
 
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms) }) }
-function setState(kind, txt){ $('dot').className='dot '+(kind||''); $('state').textContent=txt }
-function setGo(t,on){ var g=$('go'); g.textContent=t; g.disabled=!on }
 
-function add(kind, txt){
-  var d=document.createElement('div');
-  d.innerHTML='<span class="t">'+new Date().toTimeString().slice(0,8)+'</span><span class="'+
-    (kind==='e'?'e':kind==='h'?'h':'')+'">'+txt+'</span>';
-  $('log').appendChild(d);
-  $('log').scrollTop=$('log').scrollHeight;
-  try{ GJ.push(txt) }catch(err){}
+function setState(kind, txt){
+  $('dot').className='dot '+(kind||'');
+  $('state').textContent=txt;
 }
 
-function boot(){
-  $('log').innerHTML='';
-  $('fwmeta').textContent='reading this browser';
-  $('fwnum').textContent='—';
-  $('d-console').textContent='—'; $('d-chain').textContent='—'; $('d-pay').textContent='—';
-  setGo('running',false); setState('wait','checking');
-  try{ GJ.lines.length=0 }catch(e){}
+function line(cls, txt){
+  var d=document.createElement('div'); d.className='l';
+  d.innerHTML='<span class="t">'+new Date().toTimeString().slice(0,8)+'</span>'+
+              '<span class="'+(cls||'')+'">'+txt+'</span>';
+  $('log').appendChild(d);
+  $('scroll').scrollTop=$('scroll').scrollHeight;
+  try{ GJ.push(txt) }catch(e){}
+}
 
-  var s=null;
+function cursor(){
+  var c=document.createElement('span'); c.className='cursor'; $('log').appendChild(c);
+}
 
-  wait(200).then(function(){
-    return GJ.status();
-  }).then(function(j){
-    s=j; var c=s.console||{};
-    if(!c.firmware){
-      setState('bad','unknown');
-      $('fwmeta').textContent='not a console browser';
-      add('e','no firmware in this user agent');
-      add('','open this page on the console');
-      setGo('retry',true);
-      throw new Error('nofw');
-    }
-    $('fwnum').textContent=c.label;
-    $('fwmeta').textContent='PlayStation '+c.model;
-    $('d-console').textContent='PS'+c.model+' · '+c.client;
-    $('d-pay').textContent=(s.payload&&s.payload.exists)
-      ? Math.round(s.payload.size/1024)+' KB · '+s.payload.sha256.slice(0,10) : 'none';
-    add('h','PS'+c.model+' '+c.label);
-
-    if(c.firmware !== 1404){
-      setState('bad','unsupported');
-      $('d-chain').textContent='not for '+c.label;
-      add('e','this host is 14.04 only');
-      add('','a stage built for one firmware is not valid on another');
-      setGo('retry',true);
-      GJ.ship('wrong firmware · '+c.label);
-      return;
-    }
-
-    add('','firmware matches');
-    return GJ.chains();
-  }).then(function(ch){
-    if(!ch) return;
-    var fw=s.console.firmware, best=null;
-    for(var i=0;i<ch.chains.length;i++){
-      var q=ch.chains[i];
-      if(fw>=q.min && fw<=q.max){ best=q; break }
-    }
-    if(!best){
-      setState('bad','no stage');
-      $('d-chain').textContent='not shipped';
-      add('e','14.04 stage is not in this build');
-      add('','userland primitive is proven · kernel lane still open');
-      setGo('retry',true);
-      GJ.ship('no stage · '+s.console.label);
-      return;
-    }
-
-    setState('ok','ready');
-    $('d-chain').textContent=best.name;
-    add('h','chain '+best.name);
-    return wait(700).then(function(){
-      add('','handing off');
-      GJ.ship('handoff · '+best.name+' · '+s.console.label);
-      setTimeout(function(){ location.href=best.entry }, 300);
-    });
-  }).catch(function(e){
-    if(e&&e.message==='nofw'){ GJ.ship('not a console'); return }
-    setState('bad','error');
-    add('e','could not run: '+(e&&e.message?e.message:e));
-    setGo('retry',true);
-    GJ.ship('error · '+(e&&e.message?e.message:e));
-  });
+function done(reason, kind, txt){
+  if(ENDED) return;
+  ENDED = true;
+  setState(kind, txt);
+  cursor();
+  try{ GJ.ship(reason) }catch(e){}
 }
 
 boot();
+
+function boot(){
+  $('log').innerHTML='';
+  setState('wait','starting');
+
+  var s = null;
+
+  wait(180).then(function(){
+    line('dim','glycerins');
+    return GJ.status();
+  }).then(function(j){
+    s = j; var c = s.console || {};
+
+    if(!c.firmware){
+      line('e','no firmware in this user agent');
+      line('dim','this page only does something on a console');
+      return done('not a console','bad','not a console');
+    }
+
+    line('h','PS' + c.model + ' · ' + c.label);
+
+    if(c.firmware !== 1404){
+      line('w','this host targets 14.04 only');
+      line('dim','a stage built for one firmware is not valid on another');
+      return done('wrong firmware ' + c.label,'bad',c.label + ' unsupported');
+    }
+
+    line('g','firmware matches');
+
+    if(s.payload && s.payload.exists){
+      line('dim','payload ' + Math.round(s.payload.size/1024) + ' KB · ' + s.payload.sha256.slice(0,12));
+    }
+
+    return GJ.chains();
+  }).then(function(ch){
+    if(!ch) return;
+
+    var fw = s.console.firmware, best = null;
+    for(var i=0;i<ch.chains.length;i++){
+      var q = ch.chains[i];
+      if(fw >= q.min && fw <= q.max){ best = q; break }
+    }
+
+    if(!best){
+      line('e','no stage for 14.04 in this build');
+      line('dim','userland primitive is proven, kernel lane is still open');
+      return done('no stage', 'bad', 'no stage');
+    }
+
+    line('dim','stage ' + best.name);
+    return wait(600).then(function(){
+      line('dim','handing off');
+      try{ GJ.ship('handoff · ' + best.name + ' · ' + s.console.label) }catch(e){}
+      setTimeout(function(){ location.href = best.entry }, 250);
+    });
+  }).catch(function(e){
+    var m = e && e.message ? e.message : e;
+    line('e','stopped: ' + m);
+    line('dim','reload to try again');
+    return done('error ' + m,'bad','error');
+  });
+
+  window.addEventListener('pagehide', function(){
+    try{ GJ.ship('page closed') }catch(e){}
+  });
+}
 </script></body></html>
