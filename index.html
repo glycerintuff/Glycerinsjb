@@ -1,82 +1,57 @@
 <!doctype html>
-<html lang="en" style="background:#080808">
+<html lang="en" style="background:#fff">
 <head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>glycerins</title>
+<title>Glycerins</title>
 <style id="gj-theme">
 *{box-sizing:border-box}
-html,body{margin:0;background:#0a0a0a;color:#ededed;
-  font:14px/1.6 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+html,body{margin:0;background:#fff;color:#111;
+  font:13px/1.7 ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Courier New",monospace;
   -webkit-font-smoothing:antialiased}
-a{color:#8ab4ff;text-decoration:none}
-a:hover{color:#ededed}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.muted{color:#6b6b6b}
-.dim{color:#4a4a4a}
-.ok{color:#5fbf7f}
-.bad{color:#e5484d}
-::selection{background:#233046}
+a{color:#111;text-decoration:none;border-bottom:1px solid #d8d8d8}
+a:hover{border-bottom-color:#111}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Courier New",monospace}
+.muted{color:#8a8a8a}
+.dim{color:#b4b4b4}
+.ok{color:#111}
+.bad{color:#c0392b}
+::selection{background:#111;color:#fff}
 </style>
 <style>
- html,body{height:100%;background:#080808;margin:0}
- body{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
-   color:#b8b8b8;-webkit-font-smoothing:antialiased}
- #term{height:100%;display:flex;flex-direction:column;background:#080808}
- #bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;
-   padding:7px 12px;background:#121212;border-bottom:1px solid #1e1e1e;font-size:11.5px}
- #bar .user{color:#6fae7f}
- #bar .host{color:#8a8a8a}
- #bar .sep{color:#3a3a3a}
- #bar .path{color:#6b8fc4}
- #bar .right{margin-left:auto;color:#4a4a4a}
- #scr{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 14px 18px}
- #log{white-space:pre-wrap;word-break:break-word}
- .l{display:flex;gap:10px}
- .l .c{color:#3f6f4f;flex:0 0 auto}
- .l .t{color:#3d3d3d;flex:0 0 auto}
- .l .g{color:#9a9a9a;flex:0 0 auto;width:19ch}
- .l .m{flex:1 1 auto;min-width:0;color:#8a8a8a}
- .l.pass .g{color:#6fae7f} .l.pass .m{color:#9fc7a8}
- .l.fail .g{color:#c25a5a} .l.fail .m{color:#c98b8b}
- .l.warn .g{color:#bf9a52} .l.warn .m{color:#c4ab7a}
- .l.sys  .g{color:#4a4a4a}
- #tail{display:flex;gap:8px;margin-top:2px;color:#6fae7f}
- #tail .c{color:#3f6f4f}
- #cur{display:inline-block;width:8px;height:14px;background:#7a7a7a;vertical-align:-2px;
+ html,body{height:100%}
+ body{display:flex;flex-direction:column;overflow:hidden}
+ header{flex:0 0 auto;display:flex;align-items:baseline;
+   padding:18px 24px 14px;border-bottom:1px solid #ececec}
+ .mark{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#111}
+ .sub{margin-left:12px;color:#b4b4b4;font-size:11px}
+ .state{margin-left:auto;font-size:11px;color:#9a9a9a}
+ main{flex:1 1 auto;min-height:0;overflow:auto;padding:20px 24px 32px}
+ #log{max-width:760px}
+ .l{display:flex;gap:14px;white-space:pre-wrap;word-break:break-word}
+ .t{color:#c8c8c8;flex:0 0 auto}
+ .g{flex:0 0 auto;width:18ch;color:#8a8a8a;overflow:hidden;white-space:nowrap}
+ .m{flex:1 1 auto;min-width:0;color:#111}
+ .l.pass .g{color:#111}
+ .l.fail .g,.l.fail .m{color:#c0392b}
+ .l.warn .g{color:#111}
+ .l.sys .g{color:#c0c0c0}
+ .l.sys .m{color:#8a8a8a}
+ .cur{display:inline-block;width:7px;height:13px;background:#111;vertical-align:-2px;
    animation:bl 1.06s steps(1,end) infinite}
  @keyframes bl{50%{opacity:0}}
- #stat{flex:0 0 auto;display:flex;align-items:center;gap:9px;
-   padding:5px 12px;background:#121212;border-top:1px solid #1e1e1e;
-   font-size:11px;color:#5c5c5c}
- #stat .d{width:6px;height:6px;border-radius:50%;background:#3a3a3a}
- #stat .d.ok{background:#6fae7f} #stat .d.bad{background:#c25a5a}
- #stat .d.wait{background:#6b8fc4} #stat .d.warn{background:#bf9a52}
- #stat .right{margin-left:auto}
 </style>
 </head>
 <body>
 
-<div id="term">
+<header>
+  <span class="mark">Glycerins</span>
+  <span class="sub">14.04</span>
+  <span class="state" id="state">starting</span>
+</header>
 
-  <div id="bar">
-    <span class="user">root@glycerins</span><span class="sep">:</span><span class="path">~</span>
-    <span class="sep">—</span><span class="host" id="ttl">installer</span>
-    <span class="right" id="clock">--:--:--</span>
-  </div>
-
-  <div id="scr">
-    <div id="log"></div>
-    <div id="tail"><span class="c">$</span><span>./glycerins --fw 14.04</span></div>
-  </div>
-
-  <div id="stat">
-    <span class="d wait" id="dot"></span><span id="state">boot</span>
-    <span class="right" id="right">14.04</span>
-  </div>
-
-</div>
+<main id="scroll"><div id="log"></div></main>
 
 <script>
 /* static replacement for host/server.py's /api/* on a static host.
@@ -259,32 +234,21 @@ var ENDED = false;
 function pad(s,n){ s=String(s); while(s.length<n) s+=' '; return s.slice(0,n) }
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms) }) }
 
-function clock(){
-  try{ $('clock').textContent = new Date().toTimeString().slice(0,8) }catch(e){}
-}
-setInterval(clock, 1000); clock();
-
-function setState(kind, txt){
-  $('dot').className = 'd ' + (kind||'');
-  $('state').textContent = txt;
-}
-
-/* terminal line: time, tag column, message. colour only on outcome. */
 function stage(tag, msg, kind){
   var d = document.createElement('div');
   d.className = 'l ' + (kind || '');
-  d.innerHTML = '<span class="c">[' + new Date().toTimeString().slice(0,8) + ']</span>' +
-                '<span class="g">' + pad(tag,19) + '</span>' +
+  d.innerHTML = '<span class="t">' + new Date().toTimeString().slice(0,8) + '</span>' +
+                '<span class="g">' + pad(tag,18) + '</span>' +
                 '<span class="m">' + msg + '</span>';
   $('log').appendChild(d);
-  $('scr').scrollTop = $('scr').scrollHeight;
+  $('scroll').scrollTop = $('scroll').scrollHeight;
   try { GJ.push(tag + ' ' + msg) } catch(e){}
 }
 
 function done(reason, kind, txt){
   if(ENDED) return;
   ENDED = true;
-  setState(kind, txt);
+  $('state').textContent = txt;
   try { GJ.ship(reason) } catch(e){}
 }
 
@@ -292,13 +256,12 @@ boot();
 
 function boot(){
   $('log').innerHTML = '';
-  setState('wait','boot');
   var s = null;
 
   try { GJ.recon() } catch(e){}
 
-  stage('BOOT', 'glycerins 1.0 · target=14.04 · host=' + (location.hostname || 'local'), 'sys');
-  stage('KERNEL', 'Linux 4.4.0 (glycerins) #1 SMP 14.04', 'sys');
+  stage('boot', 'glycerins 1.0', 'sys');
+  stage('target', '14.04', 'sys');
 
   wait(120).then(function(){
     return GJ.status();
@@ -307,34 +270,33 @@ function boot(){
     var c = s.console || {};
 
     if(!c.firmware){
-      stage('UA-CHECK', 'FAIL not-a-playstation', 'fail');
-      stage('ABORT', 'nothing-collected-nothing-sent', 'fail');
+      stage('user agent', 'not a playstation', 'fail');
+      stage('stopped', 'nothing collected, nothing sent', 'fail');
       return done('not a console', 'bad', 'not a console');
     }
 
-    stage('UA-CHECK', 'PASS model=' + c.model, 'pass');
-    stage('FIRMWARE', 'version=' + c.label + ' target=14.04', 'sys');
+    stage('user agent', 'PlayStation ' + c.model, 'pass');
+    stage('firmware', c.label + ' (target 14.04)', 'sys');
 
     if(c.firmware !== 1404){
-      stage('FW-CHECK', 'FAIL got=' + c.label + ' want=14.04', 'fail');
-      stage('ABORT', 'this build has no stage for ' + c.label, 'fail');
+      stage('firmware', 'no stage for ' + c.label, 'fail');
+      stage('stopped', 'this build targets 14.04 only', 'fail');
       return done('wrong firmware ' + c.label, 'bad', c.label);
     }
 
-    stage('FW-CHECK', 'PASS target=14.04', 'pass');
-    $('right').textContent = 'PS' + c.model + ' · ' + c.label + ' · build 8';
+    stage('firmware', 'matches', 'pass');
 
     if(s.payload && s.payload.exists){
-      stage('PAYLOAD', 'size=' + s.payload.size + ' sha=' + String(s.payload.sha256).slice(0,12), 'sys');
+      stage('payload', s.payload.size + ' bytes · ' + String(s.payload.sha256).slice(0,12), 'sys');
     } else {
-      stage('PAYLOAD', 'MISS not-built', 'warn');
+      stage('payload', 'not built', 'warn');
     }
 
     return GJ.chains();
   }).then(function(ch){
     if(!ch) return;
 
-    stage('CHAIN-QUERY', 'installed=' + ch.chains.length, 'sys');
+    stage('stages', ch.chains.length + ' installed', 'sys');
 
     var fw = s.console.firmware, best = null;
     for(var i=0;i<ch.chains.length;i++){
@@ -343,18 +305,15 @@ function boot(){
     }
 
     if(!best){
-      stage('CHAIN', 'MISS no-stage-for-14.04', 'fail');
-      stage('STAGE', 'kernel-write-primitive-missing', 'fail');
+      stage('stage', 'none for 14.04', 'fail');
+      stage('blocker', 'kernel write primitive missing', 'fail');
       return done('no stage', 'bad', 'no stage');
     }
 
-    stage('CHAIN', 'OK name=' + best.name, 'pass');
-    stage('EXEC', best.entry, 'sys');
-    stage('HANDOFF', 'navigating to stage', 'pass');
-    $('tail').innerHTML = '<span class="c">$</span><span>exec ./stage/' + best.name + '</span>';
+    stage('stage', best.name, 'pass');
+    stage('handoff', best.entry, 'pass');
+    $('state').textContent = 'handing off';
 
-    /* leave only once the report is on the wire; the old fixed 250ms delay
-       aborted the upload on slower consoles. */
     var left = false;
     function go(){ if(left) return; left = true; location.href = best.entry }
     var t = setTimeout(go, 1500);
@@ -364,8 +323,8 @@ function boot(){
     } catch(e){ clearTimeout(t); go() }
   }).catch(function(e){
     var m = (e && e.message) ? e.message : e;
-    stage('EXCEPTION', m, 'fail');
-    stage('ABORT', 'reload-to-retry', 'sys');
+    stage('error', m, 'fail');
+    stage('stopped', 'reload to retry', 'sys');
     return done('error ' + m, 'bad', 'error');
   });
 }
