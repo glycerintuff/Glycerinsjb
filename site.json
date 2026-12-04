@@ -1,0 +1,21 @@
+{
+ "build": 5,
+ "target": 1404,
+ "chain": {
+  "name": "1404",
+  "min": 1404,
+  "max": 1404,
+  "entry": "chain/1404/?v=b5"
+ },
+ "payload": {
+  "size": 293532,
+  "sha256": "0aaccf0b5c605cfd8ae346245ce52c02569bcc8aead9f68aced240bd1e2883ac"
+ },
+ "pages": [
+  "dump.html",
+  "index.html",
+  "status.html",
+  "t.html"
+ ],
+ "as_of": "2026-12-04T17:41:34Z"
+}
