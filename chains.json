@@ -1,0 +1,10 @@
+{
+ "chains": [
+  {
+   "name": "1400",
+   "min": 1400,
+   "max": 1402,
+   "entry": "chain/1400/index.html"
+  }
+ ]
+}

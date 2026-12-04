@@ -1,0 +1,111 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glycerins · dump</title>
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+ body{padding:22px}
+ .wrap{max-width:880px;margin:0 auto}
+ header{display:flex;align-items:center;margin-bottom:18px}
+ .mark{width:30px;height:30px;border-radius:9px;margin-right:11px;flex:0 0 auto;
+   background:linear-gradient(135deg,var(--blue),var(--violet));
+   box-shadow:0 6px 18px -8px rgba(79,140,255,.9);display:flex;align-items:center;
+   justify-content:center;font:800 14px/1 var(--sans);color:#0a0c12}
+ .brand{font:650 14px/1.1 var(--sans);letter-spacing:3.4px}
+ .brand small{display:block;margin-top:4px;font:400 10px/1 var(--mono);letter-spacing:1.5px;color:var(--dim2)}
+ .spacer{margin-left:auto}
+ pre{white-space:pre-wrap;word-break:break-word;font:11px/1.65 var(--mono);color:#9fabb9;
+   background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:14px;
+   max-height:300px;overflow:auto;margin:14px 0 0}
+ input{width:100%;padding:11px 14px;border-radius:11px;border:1px solid var(--line);
+   background:rgba(0,0,0,.3);color:var(--fg);font:11.5px/1 var(--mono);outline:none}
+ input:focus{border-color:rgba(79,140,255,.5)}
+ .note{font:400 11.5px/1.6 var(--mono);color:var(--dim2);margin:10px 0 0}
+ .bar{display:flex;align-items:center;margin-top:16px}
+ #st{font:400 11.5px/1 var(--mono);color:var(--dim);margin-left:14px}
+ a.back{font:400 11px/1 var(--mono);color:var(--dim);margin-left:14px}
+</style></head><body><div class="wrap">
+
+<header>
+  <div class="mark">G</div>
+  <div class="brand">GLYCERINS<small>recon dump</small></div>
+  <div class="spacer"></div>
+  <a class="back" href="index.html">installer</a>
+  <a class="back" href="status.html">status</a>
+</header>
+
+<div class="card"><h2>this console</h2>
+  <table id="t"></table>
+  <div class="note">page-visible surface only. /system and /user need kernel access.</div>
+  <pre id="p">collecting…</pre>
+</div>
+
+<div class="card" style="margin-top:14px"><h2>destination</h2>
+  <input id="hook" placeholder="https://discord.com/api/webhooks/…" oninput="save()">
+  <div class="note">stored in this browser only. nothing is sent until you press the button.</div>
+  <div class="bar">
+    <button class="btn" id="send" onclick="send()" disabled>SEND BUNDLE</button>
+    <span id="st"></span>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var B={};
+function gl(){
+  try{
+    var c=document.createElement('canvas');
+    var g=c.getContext('webgl')||c.getContext('experimental-webgl');
+    if(!g) return null;
+    var d=g.getExtension('WEBGL_debug_renderer_info');
+    return {vendor:g.getParameter(g.VENDOR),renderer:g.getParameter(g.RENDERER),
+            unmasked:d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):null,version:g.getParameter(g.VERSION)};
+  }catch(e){return {error:String(e)}}
+}
+function feats(){
+  var t={};
+  try{t['2d']=!!document.createElement('canvas').getContext('2d')}catch(e){t['2d']=false}
+  try{t.bmp=!!document.createElement('canvas').getContext('bitmaprenderer')}catch(e){t.bmp=false}
+  t.webgl=!!gl(); t.wasm=typeof WebAssembly==='object';
+  t.sab=typeof SharedArrayBuffer==='function'; t.fontface=!!window.FontFace;
+  t.createib=!!window.createImageBitmap; t.streams=!!window.ReadableStream;
+  t.offscreen=!!window.OffscreenCanvas; return t;
+}
+function collect(){
+  var f=GJ.parse(navigator.userAgent), F=feats();
+  B={tag:'gj-recon',when:new Date().toISOString(),href:location.href,
+     ua:navigator.userAgent,console:f,platform:navigator.platform,
+     language:navigator.language,cores:navigator.hardwareConcurrency||null,
+     screen:{w:screen.width,h:screen.height,dpr:devicePixelRatio,depth:screen.colorDepth},
+     viewport:{w:innerWidth,h:innerHeight},feats:F,gl:gl()};
+  var rows=[],add=function(k,v){rows.push('<tr><td class="k">'+k+'</td><td class="v" style="text-align:left;max-width:none">'+String(v)+'</td></tr>')};
+  add('firmware', f?('PS'+f.model+' '+GJ.label(f.fw)):'not a PS4 UA');
+  add('platform', B.platform+' × '+B.cores);
+  add('screen', B.screen.w+'×'+B.screen.h+' @'+B.screen.dpr);
+  add('2d / bitmap', F['2d']+' / '+F.bmp);
+  add('webgl', B.gl?(B.gl.renderer||B.gl.error):'none');
+  add('wasm / sab', F.wasm+' / '+F.sab);
+  document.getElementById('t').innerHTML=rows.join('');
+  document.getElementById('p').textContent=JSON.stringify(B,null,1);
+}
+function save(){
+  try{ localStorage.setItem('gj_hook', document.getElementById('hook').value.trim()) }catch(e){}
+  document.getElementById('send').disabled = !document.getElementById('hook').value.trim();
+}
+function send(){
+  var st=document.getElementById('st'), url=document.getElementById('hook').value.trim();
+  if(!url){ st.textContent='no destination'; return }
+  var body=JSON.stringify(B);
+  var sent=body;
+  if(sent.length>1750) sent=JSON.stringify({tag:'gj-recon',ua:B.ua,console:B.console,note:'truncated'});
+  st.textContent='sending…';
+  document.getElementById('send').disabled=true;
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+             body:JSON.stringify({content:'```json\n'+sent+'\n```'})})
+    .then(function(r){ st.textContent = r.ok ? 'sent' : ('failed '+r.status);
+                       document.getElementById('send').disabled=false })
+    .catch(function(e){ st.textContent='blocked: '+e.message;
+                        document.getElementById('send').disabled=false });
+}
+try{ var h=localStorage.getItem('gj_hook'); if(h){ document.getElementById('hook').value=h; document.getElementById('send').disabled=false } }catch(e){}
+collect();
+</script></div></body></html>

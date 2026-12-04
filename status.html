@@ -1,0 +1,120 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glycerins · status</title>
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+ body{padding:22px}
+ .wrap{max-width:1040px;margin:0 auto}
+ header{display:flex;align-items:center;margin-bottom:18px}
+ .mark{width:30px;height:30px;border-radius:9px;margin-right:11px;flex:0 0 auto;
+   background:linear-gradient(135deg,var(--blue),var(--violet));
+   box-shadow:0 6px 18px -8px rgba(79,140,255,.9);display:flex;align-items:center;
+   justify-content:center;font:800 14px/1 var(--sans);color:#0a0c12}
+ .brand{font:650 14px/1.1 var(--sans);letter-spacing:3.4px}
+ .brand small{display:block;margin-top:4px;font:400 10px/1 var(--mono);letter-spacing:1.5px;color:var(--dim2)}
+ .spacer{margin-left:auto}
+ .grid{display:flex;flex-wrap:wrap;margin:-7px}
+ .grid > .card{flex:1 1 400px;margin:7px}
+ pre{white-space:pre-wrap;word-break:break-all;color:var(--dim2);font:11px/1.6 var(--mono);
+   margin:12px 0 0;max-height:120px;overflow:auto}
+ a.back{font:400 11px/1 var(--mono);color:var(--dim);margin-left:14px}
+</style></head><body><div class="wrap">
+
+<header>
+  <div class="mark">G</div>
+  <div class="brand">GLYCERINS<small>status</small></div>
+  <div class="spacer"></div>
+  <a class="back" href="index.html">installer</a>
+  <a class="back" href="dump.html">dump</a>
+  <button class="pill wait" id="pill" onclick="refresh()">SCAN</button>
+</header>
+
+<div class="grid">
+  <div class="card"><h2>console</h2>
+    <div class="row"><span class="k">model</span><span class="v" id="model">—</span></div>
+    <div class="row"><span class="k">firmware</span><span class="v" id="fw">—</span></div>
+    <div class="row"><span class="k">host</span><span class="v" id="ip">—</span></div>
+    <div class="row"><span class="k">screen</span><span class="v" id="scr">—</span></div>
+    <div class="row"><span class="k">cores</span><span class="v" id="cores">—</span></div>
+    <pre id="ua">reading user agent…</pre>
+  </div>
+
+  <div class="card"><h2>support for this firmware</h2>
+    <div class="row"><span class="k">webkit table</span><span class="v" id="wl">—</span></div>
+    <div class="row"><span class="k">kernel table</span><span class="v" id="kr">—</span></div>
+    <div class="row"><span class="k">installed chain</span><span class="v" id="ch">—</span></div>
+    <div class="row"><span class="k">payload</span><span class="v" id="pl">—</span></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px"><h2>firmware matrix</h2>
+  <table><thead><tr><th>firmware</th><th>webkit</th><th>kernel</th><th>note</th></tr></thead>
+  <tbody id="tbl"><tr><td colspan="4" class="dim2">loading…</td></tr></tbody></table>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+function setPill(c,t){var p=$('pill');p.className='pill '+c;p.textContent=t}
+
+$('scr').textContent=screen.width+'×'+screen.height;
+$('cores').textContent=navigator.hardwareConcurrency||'—';
+$('ua').textContent=navigator.userAgent;
+
+function refresh(){
+  setPill('wait','SCAN');
+  Promise.all([
+    GJ.status(),
+    fetch('firmware.json',{cache:'no-store'}).then(function(r){return r.json()}),
+    GJ.chains()
+  ]).then(function(a){render(a[0],a[1],a[2])})
+   .catch(function(e){setPill('bad','NO HOST');console.log(e)});
+}
+
+function render(s,f,ch){
+  var c=s.console||{};
+  $('model').textContent=c.model?'PlayStation '+c.model:'unknown';
+  $('fw').textContent=c.label||'not identified';
+  $('ip').textContent=c.client||'—';
+
+  var e=(f.index||{})[c.label||'']||null;
+  if(e){
+    $('wl').innerHTML=e.webkit[0]+'/'+e.webkit[1]+
+      (e.alias_of?' <span class="warn">alias '+e.alias_of+'</span>'
+                 :(e.webkit_complete?' <span class="ok">complete</span>':' <span class="bad">partial</span>'));
+    $('kr').innerHTML=e.kernel?'<span class="ok">present</span>'
+      :(e.kernel_generated==='stub'?'<span class="warn">stub only</span>':'<span class="bad">none</span>');
+  } else {
+    $('wl').innerHTML='<span class="bad">no table</span>';
+    $('kr').innerHTML='<span class="bad">no table</span>';
+  }
+
+  var hit=null;
+  if(c.firmware) for(var i=0;i<ch.chains.length;i++){
+    var q=ch.chains[i]; if(c.firmware>=q.min&&c.firmware<=q.max){hit=q;break}
+  }
+  $('ch').innerHTML=hit?'<span class="ok">'+hit.name+'</span>':'<span class="bad">none</span>';
+  $('pl').textContent=(s.payload&&s.payload.exists)?(Math.round(s.payload.size/1024)+' KB · '+s.payload.sha256.slice(0,10)):'not built';
+
+  if(!c.firmware) setPill('bad','NO FW');
+  else if(hit)    setPill('warn','SUPPORTED');
+  else            setPill('bad','NO CHAIN');
+
+  var keys=Object.keys(f.index||{}).slice();
+  if(c.label&&keys.indexOf(c.label)<0) keys.push(c.label);
+  keys.sort(function(a,b){return parseInt(b.replace('.',''),10)-parseInt(a.replace('.',''),10)});
+  var rows=[];
+  for(var i=0;i<keys.length;i++){
+    var k=keys[i], x=(f.index||{})[k]||{webkit:[0,0]}, me=(k===c.label);
+    var wk=x.webkit[1]?x.webkit[0]+'/'+x.webkit[1]:'—';
+    var kl=x.kernel?'yes':(x.kernel_generated==='stub'?'stub':'—');
+    var note=x.alias_of?'alias of '+x.alias_of:(x.status||'').slice(0,46);
+    rows.push('<tr'+(me?' class="me"':'')+'><td>'+k+(me?' ◀':'')+'</td><td class="'+
+      (x.webkit_complete?'ok':'bad')+'">'+wk+'</td><td class="'+(x.kernel?'ok':'dim2')+'">'+kl+
+      '</td><td class="dim2">'+note+'</td></tr>');
+  }
+  $('tbl').innerHTML=rows.join('')||'<tr><td colspan="4" class="dim2">no matrix</td></tr>';
+}
+
+refresh();
+</script></div></body></html>

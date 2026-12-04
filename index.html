@@ -1,0 +1,184 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glycerins</title>
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+ body{display:flex;flex-direction:column;overflow:hidden}
+ header{display:flex;align-items:center;padding:18px 22px 14px;flex:0 0 auto}
+ .mark{width:30px;height:30px;border-radius:9px;margin-right:11px;flex:0 0 auto;
+   background:linear-gradient(135deg,var(--blue),var(--violet));
+   box-shadow:0 6px 18px -8px rgba(79,140,255,.9);display:flex;align-items:center;
+   justify-content:center;font:800 14px/1 var(--sans);color:#0a0c12;letter-spacing:-.5px}
+ .brand{font:650 14px/1.1 var(--sans);letter-spacing:3.4px;color:#f2f6fc}
+ .brand small{display:block;margin-top:4px;font:400 10px/1 var(--mono);letter-spacing:1.5px;color:var(--dim2)}
+ .spacer{margin-left:auto}
+ main{flex:1 1 auto;display:flex;flex-direction:column;padding:0 22px 16px;min-height:0}
+ .hero{display:flex;align-items:stretch;margin-bottom:14px;flex:0 0 auto}
+ .hero .fw{flex:1 1 auto;padding:20px 24px;border-radius:18px;border:1px solid var(--line);
+   background:radial-gradient(420px 130px at 0% 0%, rgba(79,140,255,.16), transparent 70%),var(--card)}
+ .fw .label{font:600 10px/1 var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--dim2)}
+ .fw .num{font:700 46px/1 var(--sans);letter-spacing:-1.6px;margin:10px 0 6px;
+   background:linear-gradient(120deg,#fff,#9db9e8 60%,#c0a8ff);-webkit-background-clip:text;
+   background-clip:text;-webkit-text-fill-color:transparent}
+ .fw .meta{font:400 11.5px/1.6 var(--mono);color:var(--dim)}
+ .stat{width:172px;margin-left:12px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);
+   background:var(--card);display:flex;flex-direction:column;justify-content:center}
+ .stat b{display:block;font:600 10px/1 var(--sans);letter-spacing:1.4px;text-transform:uppercase;
+   color:var(--dim2);margin-bottom:9px}
+ .stat span{font:600 13px/1.35 var(--mono)}
+ .stat span.sm{font-size:11px;color:var(--dim);margin-top:3px}
+ .term{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);
+   border-radius:18px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.022),rgba(0,0,0,.16))}
+ .term .bar{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);
+   background:rgba(255,255,255,.018)}
+ .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.13);margin-right:7px}
+ .bar .t{font:600 10px/1 var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:var(--dim2);margin-left:8px}
+ .bar .st{margin-left:auto;font:400 10.5px/1 var(--mono);color:var(--dim2)}
+ #log{flex:1 1 auto;overflow:auto;padding:14px 18px;font:12.5px/1.75 var(--mono)}
+ .l{white-space:pre-wrap;word-break:break-word}
+ .ts{color:var(--dim2);margin-right:10px}
+ .tg{display:inline-block;min-width:34px;margin-right:8px;font-weight:700;font-size:10.5px;letter-spacing:.6px}
+ .tg.ok{color:var(--ok)} .tg.er{color:var(--bad)} .tg.wr{color:var(--warn)}
+ .tg.hi{color:var(--blue)} .tg.di{color:var(--dim2)}
+ .body{color:#b9c4d2}
+ footer{flex:0 0 auto;display:flex;align-items:center;padding:13px 22px 16px;border-top:1px solid var(--line);
+   background:rgba(0,0,0,.18)}
+ .prog{display:flex;align-items:center;margin-right:18px}
+ .seg{width:34px;height:4px;border-radius:99px;background:rgba(255,255,255,.09);margin-right:5px;
+   transition:background .3s ease}
+ .seg.on{background:linear-gradient(90deg,var(--blue),var(--violet))}
+ #hint{font:400 11.5px/1 var(--mono);color:var(--dim2);margin-left:16px}
+ .art{white-space:pre;font:10px/1.15 var(--mono);color:rgba(79,140,255,.55);margin-bottom:12px}
+ .links{font:400 11px/1 var(--mono);color:var(--dim2);margin-left:14px}
+ @media(max-width:860px){.hero{flex-direction:column}.stat{width:auto;margin:10px 0 0}.fw .num{font-size:38px}}
+</style></head><body>
+
+<header>
+  <div class="mark">G</div>
+  <div class="brand">GLYCERINS<small>console host</small></div>
+  <div class="spacer"></div>
+  <a class="links" href="status.html">status</a>
+  <a class="links" href="dump.html">dump</a>
+  <button class="pill wait" id="pill" onclick="boot()">BOOT</button>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="fw">
+      <div class="label">detected firmware</div>
+      <div class="num" id="fwnum">--</div>
+      <div class="meta" id="fwmeta">reading user agent…</div>
+    </div>
+    <div class="stat"><b>chain</b><span id="s-chain">--</span><span class="sm" id="s-chain2">&nbsp;</span></div>
+    <div class="stat"><b>payload</b><span id="s-pay">--</span><span class="sm" id="s-pay2">&nbsp;</span></div>
+  </div>
+
+  <div class="term">
+    <div class="bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="t">installer</span><span class="st" id="clock"></span>
+    </div>
+    <div id="log"></div>
+  </div>
+</main>
+
+<footer>
+  <div class="prog"><span class="seg" id="p1"></span><span class="seg" id="p2"></span><span class="seg" id="p3"></span></div>
+  <button class="btn" id="go" onclick="boot()" disabled>RUN</button>
+  <a class="links" href="payload.bin">payload</a>
+  <span id="hint">waiting</span>
+</footer>
+
+<script src="assets/app.js"></script>
+<script>
+var $ = function(i){ return document.getElementById(i) };
+
+function wait(ms){ return new Promise(function(r){ setTimeout(r, ms) }) }
+function setPill(c,t){ var p=$('pill'); p.className='pill '+c; p.textContent=t }
+function setGo(t,on){ var g=$('go'); g.textContent=t; g.disabled=!on }
+function seg(n){ for (var i=1;i<=3;i++) $('p'+i).className = 'seg' + (i<=n?' on':'') }
+
+function add(kind, tag, txt){
+  var d=document.createElement('div'); d.className='l';
+  d.innerHTML='<span class="ts">'+new Date().toTimeString().slice(0,8)+
+    '</span><span class="tg '+kind+'">'+tag+'</span><span class="body">'+txt+'</span>';
+  $('log').appendChild(d); $('log').scrollTop=$('log').scrollHeight;
+}
+function art(){
+  var a='   ┌──────────────────────────────────────────────┐\n'+
+        '   │   g l y c e r i n s   ·   c o n s o l e      │\n'+
+        '   └──────────────────────────────────────────────┘';
+  var d=document.createElement('div'); d.className='art'; d.textContent=a; $('log').appendChild(d);
+}
+function tick(){ $('clock').textContent=new Date().toTimeString().slice(0,8); setTimeout(tick,1000) }
+
+function boot(){
+  $('log').innerHTML=''; art();
+  setGo('RUNNING',false); setPill('wait','BOOT'); seg(0);
+  $('hint').textContent='detecting console';
+  $('fwnum').textContent='--'; $('fwmeta').textContent='reading user agent…';
+  $('s-chain').textContent='--'; $('s-chain2').innerHTML='&nbsp;';
+  $('s-pay').textContent='--'; $('s-pay2').innerHTML='&nbsp;';
+
+  var s=null;
+
+  wait(240).then(function(){
+    add('di','boot','glycerins host · ' + new Date().toISOString().slice(0,19));
+    return GJ.status();
+  }).then(function(j){
+    s=j; var c=s.console||{};
+    add('di','ua',(c.ua||'unknown').slice(0,92));
+    if(!c.firmware){
+      setPill('bad','UNKNOWN');
+      add('er','err','no firmware in this user agent');
+      add('di','hint','open this on the console, not on a pc');
+      throw new Error('nofw');
+    }
+    $('fwnum').textContent=c.label;
+    $('fwmeta').textContent='PS'+c.model+' · on '+c.client;
+    add('ok','ok','console identified · PS'+c.model+' '+c.label);
+    $('s-pay').textContent = s.payload && s.payload.exists ? (Math.round(s.payload.size/1024)+' KB') : 'none';
+    $('s-pay2').textContent = s.payload && s.payload.exists ? s.payload.sha256.slice(0,16) : 'not built';
+    return GJ.chains();
+  }).then(function(ch){
+    var fw=s.console.firmware, best=null;
+    for(var i=0;i<ch.chains.length;i++){
+      var q=ch.chains[i];
+      if(fw>=q.min && fw<=q.max){ best=q; break }
+    }
+    if(!best){
+      seg(0); setPill('bad','NO CHAIN');
+      $('s-chain').textContent='none'; $('s-chain2').textContent=s.console.label+' unsupported';
+      add('er','err','no chain covers '+s.console.label);
+      add('di','map', ch.chains.length
+        ? 'available: '+ch.chains.map(function(q){return q.name+' ('+GJ.label(q.min)+'-'+GJ.label(q.max)+')'}).join(', ')
+        : 'no chains in this deployment');
+      $('hint').textContent='nothing to run';
+      setGo('RETRY',true);
+      return;
+    }
+    $('s-chain').textContent=best.name;
+    $('s-chain2').textContent=GJ.label(best.min)+'–'+GJ.label(best.max);
+    setPill('warn','ARMED');
+    add('ok','ok','chain '+best.name+' covers '+s.console.label);
+    seg(1); $('hint').textContent='starting in 3';
+    return wait(900).then(function(){
+      add('hi','1/3','preparing the userland stage'); $('hint').textContent='starting in 2'; return wait(900);
+    }).then(function(){
+      add('hi','2/3','handing off to '+best.name); seg(2); $('hint').textContent='starting in 1'; return wait(900);
+    }).then(function(){
+      seg(3); add('hi','3/3','entering the chain');
+      add('di','note','if this page stays put the chain faulted · reboot and retry');
+      $('hint').textContent='handing off'; setGo('HANDING OFF',false);
+      location.href=best.entry;
+    });
+  }).catch(function(e){
+    if(e&&e.message==='nofw') return;
+    setPill('bad','NO HOST');
+    add('er','err','host unreachable: '+(e&&e.message?e.message:e));
+    setGo('RETRY',true);
+  });
+}
+
+tick(); boot();
+</script></body></html>
