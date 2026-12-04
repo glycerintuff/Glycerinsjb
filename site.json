@@ -12,10 +12,11 @@
   "sha256": "0aaccf0b5c605cfd8ae346245ce52c02569bcc8aead9f68aced240bd1e2883ac"
  },
  "pages": [
+  "chain/1404/index.html",
   "dump.html",
   "index.html",
   "status.html",
   "t.html"
  ],
- "as_of": "2026-12-04T17:41:34Z"
+ "as_of": "2026-12-04T17:42:07Z"
 }

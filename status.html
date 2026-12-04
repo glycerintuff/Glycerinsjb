@@ -55,6 +55,8 @@ a:hover{color:#ededed}
     <div class="r"><dt>webkit addresses</dt><dd id="w">—</dd></div>
     <div class="r"><dt>kernel table</dt><dd id="k">—</dd></div>
     <div class="r"><dt>stage</dt><dd id="s">—</dd></div>
+    <div class="r"><dt>build</dt><dd id="b">—</dd></div>
+    <div class="r"><dt>payload</dt><dd id="p">—</dd></div>
   </dl>
 
   <div class="eyebrow">firmware</div>
@@ -246,12 +248,23 @@ function refresh(){
   Promise.all([
     GJ.status(),
     fetch('firmware.json',{cache:'no-store'}).then(function(r){return r.json()}),
-    GJ.chains()
-  ]).then(function(a){render(a[0],a[1],a[2])}).catch(function(){ $('m').textContent='unreachable' });
+    GJ.chains(),
+    fetch('site.json',{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null})
+  ]).then(function(a){render(a[0],a[1],a[2],a[3])}).catch(function(){ $('m').textContent='unreachable' });
 }
 
-function render(s,f,ch){
+function render(s,f,ch,site){
   var c=s.console||{};
+
+  if(site){
+    $('b').textContent = 'b' + site.build + (site.chain ? ' · ' + site.chain.entry : '');
+    $('p').textContent = site.payload
+      ? (site.payload.size + ' B · ' + String(site.payload.sha256).slice(0,12))
+      : 'none';
+  } else {
+    $('b').textContent = '—';
+    $('p').textContent = '—';
+  }
   $('m').textContent = c.model ? 'PlayStation '+c.model : 'not a console';
   $('f').textContent = c.label || 'unknown';
   $('h').textContent = c.client || '—';
