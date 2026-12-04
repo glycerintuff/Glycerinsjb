@@ -65,7 +65,10 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 
 (function () {
   function parse(ua) {
-    var m = /PlayStation\s+(\d)\s+(\d+)\.(\d+)/.exec(ua || '');
+    /* real consoles send "PlayStation 4/14.04" (slash). some tools send
+       "PlayStation 4 14.04" (space). accept both, plus the leading
+       "PlayStation;" that the console puts in front of it. */
+    var m = /PlayStation\s+(\d)\s*[\/\s]\s*(\d+)\.(\d+)/.exec(ua || '');
     if (!m) return null;
     return { model: +m[1], fw: (+m[2]) * 100 + (+m[3]) };
   }
