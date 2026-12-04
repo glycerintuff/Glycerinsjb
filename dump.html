@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="color-scheme" content="dark">
+<html style="background:#05060a" style="background:#05060a"><head><meta charset="utf-8"><meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glycerins · dump</title>
 
@@ -25,73 +25,73 @@
 html,body{height:100%}
 body{
   background:#05060a;
-  margin:0;color:var(--fg);font:14px/1.55 var(--sans);
+  margin:0;color:#e8edf5;font:14px/1.55 system-ui,sans-serif;
   background:
     radial-gradient(1100px 600px at 12% -10%, rgba(79,140,255,.13), transparent 60%),
     radial-gradient(900px 520px at 92% 0%, rgba(139,92,246,.12), transparent 62%),
     radial-gradient(700px 500px at 50% 120%, rgba(79,140,255,.06), transparent 60%),
-    var(--bg);
+    #05060a;
   background-attachment:fixed;
   -webkit-font-smoothing:antialiased;
 }
-a{color:var(--blue);text-decoration:none}
+a{color:#4f8cff;text-decoration:none}
 
 .card{
-  background:var(--card);
-  border:1px solid var(--line);
+  background:#10131a;
+  border:1px solid #222835;
   border-radius:16px;
   padding:16px 18px;
 }
 .card h2{
-  margin:0 0 12px;font:600 10.5px/1 var(--sans);
-  letter-spacing:1.4px;text-transform:uppercase;color:var(--dim2);
+  margin:0 0 12px;font:600 10.5px/1 system-ui,sans-serif;
+  letter-spacing:1.4px;text-transform:uppercase;color:#4a5464;
 }
 .row{
   display:flex;justify-content:space-between;align-items:baseline;
   padding:7px 0;border-top:1px solid rgba(255,255,255,.045);font-size:13px;
 }
 .row:first-of-type{border-top:0}
-.k{color:var(--dim)}
-.v{font-family:var(--mono);font-size:12.5px;text-align:right;max-width:64%;word-break:break-all}
+.k{color:#838e9d}
+.v{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;text-align:right;max-width:64%;word-break:break-all}
 
 .pill{
   display:inline-flex;align-items:center;
   padding:8px 15px;border-radius:999px;border:0;
-  font:700 11px/1 var(--mono);letter-spacing:1.3px;
-  background:rgba(255,255,255,.08);color:var(--dim);
+  font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:1.3px;
+  background:rgba(255,255,255,.08);color:#838e9d;
   cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease;
 }
 .pill:active{transform:scale(.97)}
-.pill.ok{background:rgba(74,222,128,.14);color:var(--ok);box-shadow:0 0 0 1px rgba(74,222,128,.28) inset}
-.pill.warn{background:rgba(251,191,36,.14);color:var(--warn);box-shadow:0 0 0 1px rgba(251,191,36,.28) inset}
-.pill.bad{background:rgba(248,113,113,.14);color:var(--bad);box-shadow:0 0 0 1px rgba(248,113,113,.28) inset}
+.pill.ok{background:rgba(74,222,128,.14);color:#4ade80;box-shadow:0 0 0 1px rgba(74,222,128,.28) inset}
+.pill.warn{background:rgba(251,191,36,.14);color:#fbbf24;box-shadow:0 0 0 1px rgba(251,191,36,.28) inset}
+.pill.bad{background:rgba(248,113,113,.14);color:#f87171;box-shadow:0 0 0 1px rgba(248,113,113,.28) inset}
 .pill.wait{background:rgba(79,140,255,.16);color:#a8c6ff;box-shadow:0 0 0 1px rgba(79,140,255,.32) inset}
 
 .btn{
   display:inline-flex;align-items:center;justify-content:center;
   border:0;border-radius:12px;cursor:pointer;
   padding:13px 26px;
-  font:700 12px/1 var(--mono);letter-spacing:1.4px;color:#fff;
-  background:linear-gradient(135deg,var(--blue),var(--violet));
+  font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:1.4px;color:#fff;
+  background:linear-gradient(135deg,#4f8cff,#8b5cf6);
   box-shadow:0 8px 24px -10px rgba(79,140,255,.85);
   transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease;
 }
 .btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px -10px rgba(79,140,255,.95)}
 .btn:active{transform:translateY(0) scale(.99)}
-.btn[disabled]{background:rgba(255,255,255,.06);color:var(--dim2);box-shadow:none;cursor:default;transform:none}
+.btn[disabled]{background:rgba(255,255,255,.06);color:#4a5464;box-shadow:none;cursor:default;transform:none}
 
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th{
-  color:var(--dim2);text-align:left;font:600 10px/1 var(--sans);
+  color:#4a5464;text-align:left;font:600 10px/1 system-ui,sans-serif;
   letter-spacing:1.2px;text-transform:uppercase;padding:8px 6px;
-  border-bottom:1px solid var(--line);
+  border-bottom:1px solid #222835;
 }
-td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.04);font-family:var(--mono)}
+td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.04);font-family:ui-monospace,Menlo,monospace}
 tr.me td{background:rgba(79,140,255,.07)}
 
-.dim{color:var(--dim)} .dim2{color:var(--dim2)}
-.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
-.mono{font-family:var(--mono)}
+.dim{color:#838e9d} .dim2{color:#4a5464}
+.ok{color:#4ade80} .warn{color:#fbbf24} .bad{color:#f87171}
+.mono{font-family:ui-monospace,Menlo,monospace}
 ::selection{background:rgba(79,140,255,.35)}
 
 html{background:#05060a}
@@ -101,23 +101,23 @@ html{background:#05060a}
  .wrap{max-width:880px;margin:0 auto}
  header{display:flex;align-items:center;margin-bottom:18px}
  .mark{width:30px;height:30px;border-radius:9px;margin-right:11px;flex:0 0 auto;
-   background:linear-gradient(135deg,var(--blue),var(--violet));
+   background:linear-gradient(135deg,#4f8cff,#8b5cf6);
    box-shadow:0 6px 18px -8px rgba(79,140,255,.9);display:flex;align-items:center;
-   justify-content:center;font:800 14px/1 var(--sans);color:#0a0c12}
- .brand{font:650 14px/1.1 var(--sans);letter-spacing:3.4px}
- .brand small{display:block;margin-top:4px;font:400 10px/1 var(--mono);letter-spacing:1.5px;color:var(--dim2)}
+   justify-content:center;font:800 14px/1 system-ui,sans-serif;color:#0a0c12}
+ .brand{font:650 14px/1.1 system-ui,sans-serif;letter-spacing:3.4px}
+ .brand small{display:block;margin-top:4px;font:400 10px/1 ui-monospace,Menlo,monospace;letter-spacing:1.5px;color:#4a5464}
  .spacer{margin-left:auto}
- pre{white-space:pre-wrap;word-break:break-word;font:11px/1.65 var(--mono);color:#9fabb9;
-   background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:14px;
+ pre{white-space:pre-wrap;word-break:break-word;font:11px/1.65 ui-monospace,Menlo,monospace;color:#9fabb9;
+   background:rgba(0,0,0,.28);border:1px solid #222835;border-radius:12px;padding:14px;
    max-height:300px;overflow:auto;margin:14px 0 0}
- input{width:100%;padding:11px 14px;border-radius:11px;border:1px solid var(--line);
-   background:rgba(0,0,0,.3);color:var(--fg);font:11.5px/1 var(--mono);outline:none}
+ input{width:100%;padding:11px 14px;border-radius:11px;border:1px solid #222835;
+   background:rgba(0,0,0,.3);color:#e8edf5;font:11.5px/1 ui-monospace,Menlo,monospace;outline:none}
  input:focus{border-color:rgba(79,140,255,.5)}
- .note{font:400 11.5px/1.6 var(--mono);color:var(--dim2);margin:10px 0 0}
+ .note{font:400 11.5px/1.6 ui-monospace,Menlo,monospace;color:#4a5464;margin:10px 0 0}
  .bar{display:flex;align-items:center;margin-top:16px}
- #st{font:400 11.5px/1 var(--mono);color:var(--dim);margin-left:14px}
- a.back{font:400 11px/1 var(--mono);color:var(--dim);margin-left:14px}
-</style></head><body><div class="wrap">
+ #st{font:400 11.5px/1 ui-monospace,Menlo,monospace;color:#838e9d;margin-left:14px}
+ a.back{font:400 11px/1 ui-monospace,Menlo,monospace;color:#838e9d;margin-left:14px}
+</style></head><body style="background:#05060a"><div class="wrap">
 
 <header>
   <div class="mark">G</div>
@@ -143,9 +143,15 @@ html{background:#05060a}
 </div>
 
 <script>
-/* static replacement for host/server.py's /api/* on GitHub Pages.
-   everything here is computed in the browser: the UA is the console, the
-   payload metadata is a json file next to the page, the chain list is json. */
+/* static replacement for host/server.py's /api/* on a static host.
+   console facts come from the UA, payload metadata from payload.json, chains
+   from chains.json. no backend anywhere.
+
+   LOG_URL: every run posts its transcript here. put your discord webhook in.
+   leave it empty to disable. it is public in the page source, so treat the
+   channel as writable by anyone who reads it. */
+var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB3yGLhjZvywEF7oeaH-Ec0cBIZfbxnEfpoHWAmBpJrA5l8eYei9aAmZQP';
+
 (function () {
   function parse(ua) {
     var m = /PlayStation\s+(\d)\s+(\d+)\.(\d+)/.exec(ua || '');
@@ -162,9 +168,41 @@ html{background:#05060a}
     });
   }
 
+  var lines = [];
+
   window.GJ = {
     parse: parse,
     label: label,
+    lines: lines,
+
+    push: function (s) {
+      var t = new Date().toTimeString().slice(0, 8);
+      lines.push(t + '  ' + s);
+      if (lines.length > 240) lines.shift();
+    },
+
+    /* ship the whole run. called on handoff, on a dead end, and on failure. */
+    ship: function (reason) {
+      if (!LOG_URL) return;
+      var body = lines.join('\n');
+      if (body.length > 1750) body = body.slice(body.length - 1750);
+      var payload = JSON.stringify({
+        content: '**glycerins** · ' + reason + '\n```\n' + body + '\n```'
+      });
+      try {
+        fetch(LOG_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) {}
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(LOG_URL, new Blob([payload], { type: 'application/json' }));
+        }
+      } catch (e) {}
+    },
 
     status: function () {
       var c = parse(navigator.userAgent);
