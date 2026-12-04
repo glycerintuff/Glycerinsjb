@@ -3,7 +3,7 @@
 <head><meta charset="utf-8">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Glycerins · dump</title>
+<title>Glycerins</title>
 <style id="gj-theme">
 *{box-sizing:border-box}
 html,body{margin:0;background:#0a0a0a;color:#ededed;
@@ -19,62 +19,48 @@ a:hover{color:#ededed}
 ::selection{background:#233046}
 </style>
 <style>
- header{display:flex;align-items:center;padding:20px 28px;border-bottom:1px solid #171717}
- .wordmark{font-size:13px;letter-spacing:.22em;text-transform:uppercase}
- nav{margin-left:auto}
- nav a{color:#6b6b6b;font-size:12px;margin-left:24px}
- main{max-width:700px;margin:0 auto;padding:64px 28px 48px}
- .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5c5c5c;margin-bottom:14px}
- dl{margin:0 0 40px;border-top:1px solid #171717}
- .r{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #171717;font-size:13px}
- .r dt{color:#6b6b6b}.r dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#d4d4d4}
- pre{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.7;color:#8a8a8a;
-   background:#0d0d0d;border:1px solid #171717;border-radius:6px;padding:14px;
-   max-height:260px;overflow:auto;margin:14px 0 0;white-space:pre-wrap;word-break:break-word}
- input{width:100%;padding:11px 13px;border:1px solid #222;border-radius:6px;background:#0d0d0d;
-   color:#ededed;font:12px ui-monospace,Menlo,monospace;outline:none}
- input:focus{border-color:#3a4a66}
- .note{font-size:11.5px;color:#4a4a4a;margin-top:9px}
- .bar{display:flex;align-items:center;margin-top:18px}
- .btn{background:transparent;border:1px solid #2a2a2a;color:#ededed;border-radius:6px;
-   padding:9px 20px;font:500 12px/1 inherit;letter-spacing:.06em;cursor:pointer}
- .btn:hover{background:#141414}
- .btn[disabled]{color:#4a4a4a;border-color:#1c1c1c;cursor:default}
- #st{margin-left:14px;font-size:11.5px;color:#6b6b6b}
- @media(max-width:560px){header{padding:16px 18px} main{padding:40px 18px 32px}}
+ html,body{height:100%}
+ body{display:flex;flex-direction:column;overflow:hidden}
+ header{flex:0 0 auto;display:flex;align-items:center;
+   padding:14px 22px;border-bottom:1px solid #171717}
+ .wordmark{font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+ .state{margin-left:auto;display:flex;align-items:center;
+   font:11px ui-monospace,Menlo,monospace;color:#6b6b6b}
+ .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3a;margin-right:9px}
+ .dot.ok{background:#5fbf7f}
+ .dot.bad{background:#e5484d}
+ .dot.wait{background:#8ab4ff}
+ main{flex:1 1 auto;min-height:0;overflow:auto;padding:18px 22px 26px}
+ #log{font:12.5px/1.95 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9a9a9a}
+ .l{white-space:pre-wrap;word-break:break-word}
+ .t{color:#3a3a3a;margin-right:14px}
+ .h{color:#e0e0e0}
+ .e{color:#e5484d}
+ .w{color:#d6a44c}
+ .g{color:#5fbf7f}
+ .cursor{display:inline-block;width:7px;height:13px;background:#4a4a4a;vertical-align:-2px;
+   animation:blink 1.05s steps(1,end) infinite}
+ @keyframes blink{50%{opacity:0}}
 </style>
 </head>
 <body>
 
 <header>
   <span class="wordmark">Glycerins</span>
-  <nav><a href="index.html">installer</a><a href="status.html">status</a></nav>
+  <span class="state"><span class="dot wait" id="dot"></span><span id="state">dumping</span></span>
 </header>
 
-<main>
-  <div class="eyebrow">this console</div>
-  <dl id="t"></dl>
-
-  <div class="eyebrow">bundle</div>
-  <pre id="p">collecting</pre>
-
-  <div class="eyebrow" style="margin-top:36px">destination</div>
-  <input id="hook" placeholder="https://discord.com/api/webhooks/…" oninput="save()">
-  <div class="note">kept in this browser. nothing is sent until you press send.</div>
-  <div class="bar">
-    <button class="btn" id="send" onclick="send()" disabled>send</button>
-    <span id="st"></span>
-  </div>
-</main>
+<main id="scroll"><div id="log"></div></main>
 
 <script>
 /* static replacement for host/server.py's /api/* on a static host.
    console facts come from the UA, payload metadata from payload.json, chains
    from chains.json. no backend anywhere.
 
-   LOG_URL: every run posts its transcript here. put your discord webhook in.
-   leave it empty to disable. it is public in the page source, so treat the
-   channel as writable by anyone who reads it. */
+   LOG_URL: everything posts here automatically - the recon bundle on load and
+   the run transcript at each terminal state. there is no button and no field.
+   it is public in the page source, so treat the channel as writable by anyone
+   who reads it. */
 var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB3yGLhjZvywEF7oeaH-Ec0cBIZfbxnEfpoHWAmBpJrA5l8eYei9aAmZQP';
 
 (function () {
@@ -93,6 +79,34 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     });
   }
 
+  function glInfo() {
+    try {
+      var c = document.createElement('canvas');
+      var g = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!g) return null;
+      var d = g.getExtension('WEBGL_debug_renderer_info');
+      return {
+        vendor: g.getParameter(g.VENDOR),
+        renderer: g.getParameter(g.RENDERER),
+        unmasked: d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : null,
+        version: g.getParameter(g.VERSION)
+      };
+    } catch (e) { return { error: String(e) }; }
+  }
+
+  function feats() {
+    var t = {};
+    try { t['2d'] = !!document.createElement('canvas').getContext('2d'); } catch (e) { t['2d'] = false; }
+    try { t.bmp = !!document.createElement('canvas').getContext('bitmaprenderer'); } catch (e) { t.bmp = false; }
+    t.webgl = !!glInfo();
+    t.wasm = typeof WebAssembly === 'object';
+    t.sab = typeof SharedArrayBuffer === 'function';
+    t.fontface = !!window.FontFace;
+    t.createib = !!window.createImageBitmap;
+    t.streams = !!window.ReadableStream;
+    return t;
+  }
+
   var lines = [];
 
   window.GJ = {
@@ -100,33 +114,60 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
     label: label,
     lines: lines,
 
+    bundle: function () {
+      var f = parse(navigator.userAgent);
+      return {
+        tag: 'gj-recon', when: new Date().toISOString(), href: location.href,
+        ua: navigator.userAgent, console: f,
+        platform: navigator.platform, language: navigator.language,
+        cores: navigator.hardwareConcurrency || null,
+        screen: { w: screen.width, h: screen.height, dpr: devicePixelRatio },
+        viewport: { w: innerWidth, h: innerHeight },
+        feats: feats(), gl: glInfo()
+      };
+    },
+
     push: function (s) {
-      var t = new Date().toTimeString().slice(0, 8);
-      lines.push(t + '  ' + s);
+      lines.push(new Date().toTimeString().slice(0, 8) + '  ' + s);
       if (lines.length > 240) lines.shift();
     },
 
-    /* ship the whole run. called on handoff, on a dead end, and on failure. */
-    ship: function (reason) {
-      if (!LOG_URL) return;
-      var body = lines.join('\n');
-      if (body.length > 1750) body = body.slice(body.length - 1750);
-      var payload = JSON.stringify({
-        content: '**glycerins** · ' + reason + '\n```\n' + body + '\n```'
+    /* one message: whatever string you give it, wrapped in a json fence */
+    post: function (text) {
+      if (!LOG_URL) return Promise.resolve({ ok: false, why: 'no url' });
+      var body = String(text);
+      if (body.length > 1780) body = body.slice(0, 1780) + '\n…';
+      var payload = JSON.stringify({ content: '```\n' + body + '\n```' });
+      return fetch(LOG_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: payload, keepalive: true
+      }).then(function (r) {
+        return { ok: r.ok || r.status === 204, status: r.status };
+      }).catch(function (e) {
+        return { ok: false, why: String(e && e.message ? e.message : e) };
       });
-      try {
-        fetch(LOG_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-          keepalive: true
-        }).catch(function () {});
-      } catch (e) {}
+    },
+
+    /* the recon bundle, posted the moment it is asked for */
+    recon: function () {
+      var b = this.bundle();
+      return this.post('recon\n' + JSON.stringify(b, null, 1));
+    },
+
+    /* the run transcript */
+    ship: function (reason) {
+      if (!LOG_URL) return Promise.resolve({ ok: false });
+      var body = lines.join('\n');
+      if (body.length > 1700) body = body.slice(body.length - 1700);
+      var p = this.post('\u25b8 ' + reason + '\n' + body);
       try {
         if (navigator.sendBeacon) {
-          navigator.sendBeacon(LOG_URL, new Blob([payload], { type: 'application/json' }));
+          navigator.sendBeacon(LOG_URL, new Blob(
+            [JSON.stringify({ content: '```\n' + reason + '\n' + body + '\n```' })],
+            { type: 'application/json' }));
         }
       } catch (e) {}
+      return p;
     },
 
     status: function () {
@@ -156,61 +197,36 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 })();
 </script>
 <script>
-var B={};
-function gl(){
-  try{
-    var c=document.createElement('canvas');
-    var g=c.getContext('webgl')||c.getContext('experimental-webgl');
-    if(!g) return null;
-    var d=g.getExtension('WEBGL_debug_renderer_info');
-    return {vendor:g.getParameter(g.VENDOR),renderer:g.getParameter(g.RENDERER),
-            unmasked:d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):null,version:g.getParameter(g.VERSION)};
-  }catch(e){return {error:String(e)}}
+var $=function(i){return document.getElementById(i)};
+
+function setState(k,t){ $('dot').className='dot '+(k||''); $('state').textContent=t }
+function line(cls,txt){
+  var d=document.createElement('div'); d.className='l';
+  d.innerHTML='<span class="t">'+new Date().toTimeString().slice(0,8)+'</span><span class="'+(cls||'')+'">'+txt+'</span>';
+  $('log').appendChild(d); $('scroll').scrollTop=$('scroll').scrollHeight;
 }
-function feats(){
-  var t={};
-  try{t['2d']=!!document.createElement('canvas').getContext('2d')}catch(e){t['2d']=false}
-  try{t.bmp=!!document.createElement('canvas').getContext('bitmaprenderer')}catch(e){t.bmp=false}
-  t.webgl=!!gl(); t.wasm=typeof WebAssembly==='object';
-  t.sab=typeof SharedArrayBuffer==='function'; t.fontface=!!window.FontFace;
-  t.createib=!!window.createImageBitmap; t.streams=!!window.ReadableStream;
-  return t;
+function cursor(){ var c=document.createElement('span'); c.className='cursor'; $('log').appendChild(c) }
+
+var b = GJ.bundle();
+
+line('dim','glycerins');
+if(b.console){
+  line('h','PS'+b.console.model+' · '+GJ.label(b.console.fw));
+} else {
+  line('w','not a console user agent');
 }
-function collect(){
-  var f=GJ.parse(navigator.userAgent), F=feats();
-  B={tag:'gj-recon',when:new Date().toISOString(),href:location.href,
-     ua:navigator.userAgent,console:f,platform:navigator.platform,
-     language:navigator.language,cores:navigator.hardwareConcurrency||null,
-     screen:{w:screen.width,h:screen.height,dpr:devicePixelRatio},
-     feats:F,gl:gl()};
-  var rows=[],add=function(k,v){rows.push('<div class="r"><dt>'+k+'</dt><dd>'+String(v)+'</dd></div>')};
-  add('firmware', f?('PS'+f.model+' '+GJ.label(f.fw)):'not a console');
-  add('platform', B.platform+' · '+B.cores);
-  add('screen', B.screen.w+'×'+B.screen.h+' @'+B.screen.dpr);
-  add('2d / bitmap', F['2d']+' / '+F.bmp);
-  add('webgl', B.gl?(B.gl.renderer||B.gl.error):'none');
-  add('wasm / sab', F.wasm+' / '+F.sab);
-  document.getElementById('t').innerHTML=rows.join('');
-  document.getElementById('p').textContent=JSON.stringify(B,null,1);
-}
-function save(){
-  try{ localStorage.setItem('gj_hook', document.getElementById('hook').value.trim()) }catch(e){}
-  document.getElementById('send').disabled = !document.getElementById('hook').value.trim();
-}
-function send(){
-  var st=document.getElementById('st'), url=document.getElementById('hook').value.trim();
-  if(!url){ st.textContent='no destination'; return }
-  var body=JSON.stringify(B);
-  if(body.length>1750) body=JSON.stringify({tag:'gj-recon',ua:B.ua,console:B.console});
-  st.textContent='sending';
-  document.getElementById('send').disabled=true;
-  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
-             body:JSON.stringify({content:'```json\n'+body+'\n```'})})
-    .then(function(r){ st.textContent=r.ok?'sent':'failed '+r.status;
-                       document.getElementById('send').disabled=false })
-    .catch(function(e){ st.textContent='blocked: '+e.message;
-                        document.getElementById('send').disabled=false });
-}
-try{ var h=localStorage.getItem('gj_hook'); if(h){ document.getElementById('hook').value=h; document.getElementById('send').disabled=false } }catch(e){}
-collect();
+line('dim', b.platform+' · '+(b.cores||'?')+' cores · '+b.screen.w+'×'+b.screen.h+' @'+b.screen.dpr);
+line('dim', 'webgl ' + (b.gl ? (b.gl.renderer || b.gl.error) : 'none'));
+line('dim', 'wasm ' + b.feats.wasm + ' · sab ' + b.feats.sab + ' · bitmaprenderer ' + b.feats.bmp);
+
+GJ.post('recon\n' + JSON.stringify(b, null, 1)).then(function(r){
+  if(r.ok){
+    line('g','sent');
+    setState('ok','sent');
+  } else {
+    line('e','send failed: ' + (r.why || r.status));
+    setState('bad','failed');
+  }
+  cursor();
+});
 </script></body></html>
