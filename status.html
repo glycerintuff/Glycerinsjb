@@ -1,150 +1,68 @@
 <!doctype html>
-<html style="background:#05060a" style="background:#05060a"><head><meta charset="utf-8"><meta name="color-scheme" content="dark">
+<html lang="en" style="background:#0a0a0a">
+<head><meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glycerins · status</title>
-
 <style id="gj-theme">
-:root{
-  --bg:#05060a;
-  --card:rgba(255,255,255,.028);
-  --card2:rgba(255,255,255,.045);
-  --line:rgba(255,255,255,.075);
-  --line2:rgba(255,255,255,.14);
-  --fg:#e8edf5;
-  --dim:#838e9d;
-  --dim2:#4a5464;
-  --blue:#4f8cff;
-  --violet:#8b5cf6;
-  --ok:#4ade80;
-  --warn:#fbbf24;
-  --bad:#f87171;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{
-  background:#05060a;
-  margin:0;color:#e8edf5;font:14px/1.55 system-ui,sans-serif;
-  background:
-    radial-gradient(1100px 600px at 12% -10%, rgba(79,140,255,.13), transparent 60%),
-    radial-gradient(900px 520px at 92% 0%, rgba(139,92,246,.12), transparent 62%),
-    radial-gradient(700px 500px at 50% 120%, rgba(79,140,255,.06), transparent 60%),
-    #05060a;
-  background-attachment:fixed;
-  -webkit-font-smoothing:antialiased;
-}
-a{color:#4f8cff;text-decoration:none}
-
-.card{
-  background:#10131a;
-  border:1px solid #222835;
-  border-radius:16px;
-  padding:16px 18px;
-}
-.card h2{
-  margin:0 0 12px;font:600 10.5px/1 system-ui,sans-serif;
-  letter-spacing:1.4px;text-transform:uppercase;color:#4a5464;
-}
-.row{
-  display:flex;justify-content:space-between;align-items:baseline;
-  padding:7px 0;border-top:1px solid rgba(255,255,255,.045);font-size:13px;
-}
-.row:first-of-type{border-top:0}
-.k{color:#838e9d}
-.v{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;text-align:right;max-width:64%;word-break:break-all}
-
-.pill{
-  display:inline-flex;align-items:center;
-  padding:8px 15px;border-radius:999px;border:0;
-  font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:1.3px;
-  background:rgba(255,255,255,.08);color:#838e9d;
-  cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease;
-}
-.pill:active{transform:scale(.97)}
-.pill.ok{background:rgba(74,222,128,.14);color:#4ade80;box-shadow:0 0 0 1px rgba(74,222,128,.28) inset}
-.pill.warn{background:rgba(251,191,36,.14);color:#fbbf24;box-shadow:0 0 0 1px rgba(251,191,36,.28) inset}
-.pill.bad{background:rgba(248,113,113,.14);color:#f87171;box-shadow:0 0 0 1px rgba(248,113,113,.28) inset}
-.pill.wait{background:rgba(79,140,255,.16);color:#a8c6ff;box-shadow:0 0 0 1px rgba(79,140,255,.32) inset}
-
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;
-  border:0;border-radius:12px;cursor:pointer;
-  padding:13px 26px;
-  font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:1.4px;color:#fff;
-  background:linear-gradient(135deg,#4f8cff,#8b5cf6);
-  box-shadow:0 8px 24px -10px rgba(79,140,255,.85);
-  transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease;
-}
-.btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px -10px rgba(79,140,255,.95)}
-.btn:active{transform:translateY(0) scale(.99)}
-.btn[disabled]{background:rgba(255,255,255,.06);color:#4a5464;box-shadow:none;cursor:default;transform:none}
-
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{
-  color:#4a5464;text-align:left;font:600 10px/1 system-ui,sans-serif;
-  letter-spacing:1.2px;text-transform:uppercase;padding:8px 6px;
-  border-bottom:1px solid #222835;
-}
-td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.04);font-family:ui-monospace,Menlo,monospace}
-tr.me td{background:rgba(79,140,255,.07)}
-
-.dim{color:#838e9d} .dim2{color:#4a5464}
-.ok{color:#4ade80} .warn{color:#fbbf24} .bad{color:#f87171}
-.mono{font-family:ui-monospace,Menlo,monospace}
-::selection{background:rgba(79,140,255,.35)}
-
-html{background:#05060a}
+html,body{margin:0;background:#0a0a0a;color:#ededed;
+  font:14px/1.6 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:#8ab4ff;text-decoration:none}
+a:hover{color:#ededed}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.muted{color:#6b6b6b}
+.dim{color:#4a4a4a}
+.ok{color:#5fbf7f}
+.bad{color:#e5484d}
+::selection{background:#233046}
 </style>
 <style>
- body{padding:22px}
- .wrap{max-width:1040px;margin:0 auto}
- header{display:flex;align-items:center;margin-bottom:18px}
- .mark{width:30px;height:30px;border-radius:9px;margin-right:11px;flex:0 0 auto;
-   background:linear-gradient(135deg,#4f8cff,#8b5cf6);
-   box-shadow:0 6px 18px -8px rgba(79,140,255,.9);display:flex;align-items:center;
-   justify-content:center;font:800 14px/1 system-ui,sans-serif;color:#0a0c12}
- .brand{font:650 14px/1.1 system-ui,sans-serif;letter-spacing:3.4px}
- .brand small{display:block;margin-top:4px;font:400 10px/1 ui-monospace,Menlo,monospace;letter-spacing:1.5px;color:#4a5464}
- .spacer{margin-left:auto}
- .grid{display:flex;flex-wrap:wrap;margin:-7px}
- .grid > .card{flex:1 1 400px;margin:7px}
- pre{white-space:pre-wrap;word-break:break-all;color:#4a5464;font:11px/1.6 ui-monospace,Menlo,monospace;
-   margin:12px 0 0;max-height:120px;overflow:auto}
- a.back{font:400 11px/1 ui-monospace,Menlo,monospace;color:#838e9d;margin-left:14px}
-</style></head><body style="background:#05060a"><div class="wrap">
+ header{display:flex;align-items:center;padding:20px 28px;border-bottom:1px solid #171717}
+ .wordmark{font-size:13px;letter-spacing:.22em;text-transform:uppercase}
+ nav{margin-left:auto}
+ nav a{color:#6b6b6b;font-size:12px;margin-left:24px}
+ main{max-width:700px;margin:0 auto;padding:64px 28px 48px}
+ .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5c5c5c}
+ dl{margin:16px 0 44px;border-top:1px solid #171717}
+ .r{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #171717;font-size:13px}
+ .r dt{color:#6b6b6b}
+ .r dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#d4d4d4}
+ table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:14px}
+ th{text-align:left;font:400 11px/1 inherit;letter-spacing:.1em;text-transform:uppercase;
+   color:#5c5c5c;padding:0 8px 10px 0;border-bottom:1px solid #171717}
+ td{padding:9px 8px 9px 0;border-bottom:1px solid #141414;
+   font-family:ui-monospace,Menlo,monospace;color:#a8a8a8}
+ th:not(:first-child),td:not(:first-child){text-align:right}
+ tr.me td{color:#ededed;background:#101010}
+ @media(max-width:560px){header{padding:16px 18px} main{padding:40px 18px 32px}}
+</style>
+</head>
+<body>
 
 <header>
-  <div class="mark">G</div>
-  <div class="brand">GLYCERINS<small>status</small></div>
-  <div class="spacer"></div>
-  <a class="back" href="index.html">installer</a>
-  <a class="back" href="dump.html">dump</a>
-  <button class="pill wait" id="pill" onclick="refresh()">SCAN</button>
+  <span class="wordmark">Glycerins</span>
+  <nav><a href="index.html">installer</a><a href="dump.html">dump</a></nav>
 </header>
 
-<div class="grid">
-  <div class="card"><h2>console</h2>
-    <div class="row"><span class="k">model</span><span class="v" id="model">—</span></div>
-    <div class="row"><span class="k">firmware</span><span class="v" id="fw">—</span></div>
-    <div class="row"><span class="k">host</span><span class="v" id="ip">—</span></div>
-    <div class="row"><span class="k">screen</span><span class="v" id="scr">—</span></div>
-    <div class="row"><span class="k">cores</span><span class="v" id="cores">—</span></div>
-    <pre id="ua">reading user agent…</pre>
-  </div>
+<main>
+  <div class="eyebrow">this console</div>
+  <dl>
+    <div class="r"><dt>model</dt><dd id="m">—</dd></div>
+    <div class="r"><dt>firmware</dt><dd id="f">—</dd></div>
+    <div class="r"><dt>host</dt><dd id="h">—</dd></div>
+    <div class="r"><dt>webkit addresses</dt><dd id="w">—</dd></div>
+    <div class="r"><dt>kernel table</dt><dd id="k">—</dd></div>
+    <div class="r"><dt>stage</dt><dd id="s">—</dd></div>
+  </dl>
 
-  <div class="card"><h2>support for this firmware</h2>
-    <div class="row"><span class="k">webkit table</span><span class="v" id="wl">—</span></div>
-    <div class="row"><span class="k">kernel table</span><span class="v" id="kr">—</span></div>
-    <div class="row"><span class="k">installed chain</span><span class="v" id="ch">—</span></div>
-    <div class="row"><span class="k">payload</span><span class="v" id="pl">—</span></div>
-  </div>
-</div>
-
-<div class="card" style="margin-top:14px"><h2>firmware matrix</h2>
-  <table><thead><tr><th>firmware</th><th>webkit</th><th>kernel</th><th>note</th></tr></thead>
-  <tbody id="tbl"><tr><td colspan="4" class="dim2">loading…</td></tr></tbody></table>
-</div>
+  <div class="eyebrow">firmware</div>
+  <table>
+    <thead><tr><th>version</th><th>webkit</th><th>kernel</th></tr></thead>
+    <tbody id="tbl"><tr><td colspan="3" class="dim">loading</td></tr></tbody>
+  </table>
+</main>
 
 <script>
 /* static replacement for host/server.py's /api/* on a static host.
@@ -236,50 +154,38 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 </script>
 <script>
 var $=function(i){return document.getElementById(i)};
-function setPill(c,t){var p=$('pill');p.className='pill '+c;p.textContent=t}
-
-$('scr').textContent=screen.width+'×'+screen.height;
-$('cores').textContent=navigator.hardwareConcurrency||'—';
-$('ua').textContent=navigator.userAgent;
 
 function refresh(){
-  setPill('wait','SCAN');
   Promise.all([
     GJ.status(),
     fetch('firmware.json',{cache:'no-store'}).then(function(r){return r.json()}),
     GJ.chains()
-  ]).then(function(a){render(a[0],a[1],a[2])})
-   .catch(function(e){setPill('bad','NO HOST');console.log(e)});
+  ]).then(function(a){render(a[0],a[1],a[2])}).catch(function(){ $('m').textContent='unreachable' });
 }
 
 function render(s,f,ch){
   var c=s.console||{};
-  $('model').textContent=c.model?'PlayStation '+c.model:'unknown';
-  $('fw').textContent=c.label||'not identified';
-  $('ip').textContent=c.client||'—';
+  $('m').textContent = c.model ? 'PlayStation '+c.model : 'not a console';
+  $('f').textContent = c.label || 'unknown';
+  $('h').textContent = c.client || '—';
 
   var e=(f.index||{})[c.label||'']||null;
   if(e){
-    $('wl').innerHTML=e.webkit[0]+'/'+e.webkit[1]+
-      (e.alias_of?' <span class="warn">alias '+e.alias_of+'</span>'
-                 :(e.webkit_complete?' <span class="ok">complete</span>':' <span class="bad">partial</span>'));
-    $('kr').innerHTML=e.kernel?'<span class="ok">present</span>'
-      :(e.kernel_generated==='stub'?'<span class="warn">stub only</span>':'<span class="bad">none</span>');
+    $('w').innerHTML = e.webkit[0]+'/'+e.webkit[1]+
+      (e.alias_of?' <span class="muted">alias</span>':
+       (e.webkit_complete?' <span class="ok">ok</span>':' <span class="bad">partial</span>'));
+    $('k').innerHTML = e.kernel?'<span class="ok">present</span>':
+      (e.kernel_generated==='stub'?'<span class="muted">stub</span>':'<span class="bad">none</span>');
   } else {
-    $('wl').innerHTML='<span class="bad">no table</span>';
-    $('kr').innerHTML='<span class="bad">no table</span>';
+    $('w').innerHTML='<span class="bad">none</span>';
+    $('k').innerHTML='<span class="bad">none</span>';
   }
 
   var hit=null;
   if(c.firmware) for(var i=0;i<ch.chains.length;i++){
     var q=ch.chains[i]; if(c.firmware>=q.min&&c.firmware<=q.max){hit=q;break}
   }
-  $('ch').innerHTML=hit?'<span class="ok">'+hit.name+'</span>':'<span class="bad">none</span>';
-  $('pl').textContent=(s.payload&&s.payload.exists)?(Math.round(s.payload.size/1024)+' KB · '+s.payload.sha256.slice(0,10)):'not built';
-
-  if(!c.firmware) setPill('bad','NO FW');
-  else if(hit)    setPill('warn','SUPPORTED');
-  else            setPill('bad','NO CHAIN');
+  $('s').innerHTML = hit?'<span class="ok">'+hit.name+'</span>':'<span class="bad">not shipped</span>';
 
   var keys=Object.keys(f.index||{}).slice();
   if(c.label&&keys.indexOf(c.label)<0) keys.push(c.label);
@@ -289,13 +195,10 @@ function render(s,f,ch){
     var k=keys[i], x=(f.index||{})[k]||{webkit:[0,0]}, me=(k===c.label);
     var wk=x.webkit[1]?x.webkit[0]+'/'+x.webkit[1]:'—';
     var kl=x.kernel?'yes':(x.kernel_generated==='stub'?'stub':'—');
-    var note=x.alias_of?'alias of '+x.alias_of:(x.status||'').slice(0,46);
-    rows.push('<tr'+(me?' class="me"':'')+'><td>'+k+(me?' ◀':'')+'</td><td class="'+
-      (x.webkit_complete?'ok':'bad')+'">'+wk+'</td><td class="'+(x.kernel?'ok':'dim2')+'">'+kl+
-      '</td><td class="dim2">'+note+'</td></tr>');
+    rows.push('<tr'+(me?' class="me"':'')+'><td>'+k+(me?' ←':'')+'</td><td>'+wk+'</td><td>'+kl+'</td></tr>');
   }
-  $('tbl').innerHTML=rows.join('')||'<tr><td colspan="4" class="dim2">no matrix</td></tr>';
+  $('tbl').innerHTML=rows.join('')||'<tr><td colspan="3" class="dim">none</td></tr>';
 }
 
 refresh();
-</script></div></body></html>
+</script></body></html>

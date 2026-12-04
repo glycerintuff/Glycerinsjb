@@ -1,192 +1,89 @@
 <!doctype html>
-<html lang="en" style="background:#05060a">
+<html lang="en" style="background:#0a0a0a">
 <head><meta charset="utf-8">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glycerins</title>
 <style id="gj-theme">
-:root{
-  --bg:#05060a;
-  --card:rgba(255,255,255,.028);
-  --card2:rgba(255,255,255,.045);
-  --line:rgba(255,255,255,.075);
-  --line2:rgba(255,255,255,.14);
-  --fg:#e8edf5;
-  --dim:#838e9d;
-  --dim2:#4a5464;
-  --blue:#4f8cff;
-  --violet:#8b5cf6;
-  --ok:#4ade80;
-  --warn:#fbbf24;
-  --bad:#f87171;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{
-  background:#05060a;
-  margin:0;color:#e8edf5;font:14px/1.55 system-ui,sans-serif;
-  background:
-    radial-gradient(1100px 600px at 12% -10%, rgba(79,140,255,.13), transparent 60%),
-    radial-gradient(900px 520px at 92% 0%, rgba(139,92,246,.12), transparent 62%),
-    radial-gradient(700px 500px at 50% 120%, rgba(79,140,255,.06), transparent 60%),
-    #05060a;
-  background-attachment:fixed;
-  -webkit-font-smoothing:antialiased;
-}
-a{color:#4f8cff;text-decoration:none}
-
-.card{
-  background:#10131a;
-  border:1px solid #222835;
-  border-radius:16px;
-  padding:16px 18px;
-}
-.card h2{
-  margin:0 0 12px;font:600 10.5px/1 system-ui,sans-serif;
-  letter-spacing:1.4px;text-transform:uppercase;color:#4a5464;
-}
-.row{
-  display:flex;justify-content:space-between;align-items:baseline;
-  padding:7px 0;border-top:1px solid rgba(255,255,255,.045);font-size:13px;
-}
-.row:first-of-type{border-top:0}
-.k{color:#838e9d}
-.v{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;text-align:right;max-width:64%;word-break:break-all}
-
-.pill{
-  display:inline-flex;align-items:center;
-  padding:8px 15px;border-radius:999px;border:0;
-  font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:1.3px;
-  background:rgba(255,255,255,.08);color:#838e9d;
-  cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease;
-}
-.pill:active{transform:scale(.97)}
-.pill.ok{background:rgba(74,222,128,.14);color:#4ade80;box-shadow:0 0 0 1px rgba(74,222,128,.28) inset}
-.pill.warn{background:rgba(251,191,36,.14);color:#fbbf24;box-shadow:0 0 0 1px rgba(251,191,36,.28) inset}
-.pill.bad{background:rgba(248,113,113,.14);color:#f87171;box-shadow:0 0 0 1px rgba(248,113,113,.28) inset}
-.pill.wait{background:rgba(79,140,255,.16);color:#a8c6ff;box-shadow:0 0 0 1px rgba(79,140,255,.32) inset}
-
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;
-  border:0;border-radius:12px;cursor:pointer;
-  padding:13px 26px;
-  font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:1.4px;color:#fff;
-  background:linear-gradient(135deg,#4f8cff,#8b5cf6);
-  box-shadow:0 8px 24px -10px rgba(79,140,255,.85);
-  transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease;
-}
-.btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px -10px rgba(79,140,255,.95)}
-.btn:active{transform:translateY(0) scale(.99)}
-.btn[disabled]{background:rgba(255,255,255,.06);color:#4a5464;box-shadow:none;cursor:default;transform:none}
-
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{
-  color:#4a5464;text-align:left;font:600 10px/1 system-ui,sans-serif;
-  letter-spacing:1.2px;text-transform:uppercase;padding:8px 6px;
-  border-bottom:1px solid #222835;
-}
-td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.04);font-family:ui-monospace,Menlo,monospace}
-tr.me td{background:rgba(79,140,255,.07)}
-
-.dim{color:#838e9d} .dim2{color:#4a5464}
-.ok{color:#4ade80} .warn{color:#fbbf24} .bad{color:#f87171}
-.mono{font-family:ui-monospace,Menlo,monospace}
-::selection{background:rgba(79,140,255,.35)}
-
-html{background:#05060a}
+html,body{margin:0;background:#0a0a0a;color:#ededed;
+  font:14px/1.6 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:#8ab4ff;text-decoration:none}
+a:hover{color:#ededed}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.muted{color:#6b6b6b}
+.dim{color:#4a4a4a}
+.ok{color:#5fbf7f}
+.bad{color:#e5484d}
+::selection{background:#233046}
 </style>
 <style>
- body{display:flex;flex-direction:column;overflow:hidden}
- header{display:flex;align-items:center;padding:18px 22px 14px;flex:0 0 auto}
- .mark{width:30px;height:30px;border-radius:9px;margin-right:11px;flex:0 0 auto;
-   background:#4f6cf0;display:flex;align-items:center;justify-content:center;
-   font:800 14px/1 system-ui,sans-serif;color:#0a0c12;letter-spacing:-.5px}
- .brand{font:650 14px/1.1 system-ui,sans-serif;letter-spacing:3.4px;color:#f2f6fc}
- .brand small{display:block;margin-top:4px;font:400 10px/1 ui-monospace,Menlo,monospace;
-   letter-spacing:1.5px;color:#4a5464}
- .spacer{margin-left:auto}
- main{flex:1 1 auto;display:flex;flex-direction:column;padding:0 22px 16px;min-height:0}
- .hero{display:flex;align-items:stretch;margin-bottom:14px;flex:0 0 auto}
- .hero .fw{flex:1 1 auto;padding:20px 24px;border-radius:18px;border:1px solid #222835;
-   background:#10131a}
- .fw .label{font:600 10px/1 system-ui,sans-serif;letter-spacing:1.6px;text-transform:uppercase;
-   color:#4a5464}
- .fw .num{font:700 46px/1 system-ui,sans-serif;letter-spacing:-1.6px;margin:10px 0 6px;color:#fff}
- .fw .meta{font:400 11.5px/1.6 ui-monospace,Menlo,monospace;color:#838e9d}
- .stat{width:172px;margin-left:12px;padding:16px 18px;border-radius:18px;border:1px solid #222835;
-   background:#10131a;display:flex;flex-direction:column;justify-content:center}
- .stat b{display:block;font:600 10px/1 system-ui,sans-serif;letter-spacing:1.4px;
-   text-transform:uppercase;color:#4a5464;margin-bottom:9px}
- .stat span{font:600 13px/1.35 ui-monospace,Menlo,monospace;color:#e8edf5}
- .stat span.sm{font-size:11px;color:#838e9d;margin-top:3px}
- .term{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid #222835;
-   border-radius:18px;overflow:hidden;background:#0b0e14}
- .term .bar{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid #222835;
-   background:#0e121a}
- .dot{width:9px;height:9px;border-radius:50%;background:#2a313d;margin-right:7px}
- .bar .t{font:600 10px/1 system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;
-   color:#4a5464;margin-left:8px}
- .bar .st{margin-left:auto;font:400 10.5px/1 ui-monospace,Menlo,monospace;color:#4a5464}
- #log{flex:1 1 auto;overflow:auto;padding:14px 18px;font:12.5px/1.75 ui-monospace,Menlo,monospace}
- .l{white-space:pre-wrap;word-break:break-word}
- .ts{color:#4a5464;margin-right:10px}
- .tg{display:inline-block;min-width:34px;margin-right:8px;font-weight:700;font-size:10.5px;
-   letter-spacing:.6px}
- .tg.ok{color:#4ade80}.tg.er{color:#f87171}.tg.wr{color:#fbbf24}
- .tg.hi{color:#4f8cff}.tg.di{color:#4a5464}
- .body{color:#b9c4d2}
- footer{flex:0 0 auto;display:flex;align-items:center;padding:13px 22px 16px;
-   border-top:1px solid #222835;background:#080a0f}
- .prog{display:flex;align-items:center;margin-right:18px}
- .seg{width:34px;height:4px;border-radius:99px;background:#1e242f;margin-right:5px}
- .seg.on{background:#4f6cf0}
- #hint{font:400 11.5px/1 ui-monospace,Menlo,monospace;color:#4a5464;margin-left:16px}
- .art{white-space:pre;font:10px/1.15 ui-monospace,Menlo,monospace;color:#35508f;margin-bottom:12px}
- .chip{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:1.2px;color:#fbbf24;background:#332a12;border:1px solid #5c4a1c;padding:6px 10px;border-radius:999px;margin-right:10px}
- .links{font:400 11px/1 ui-monospace,Menlo,monospace;color:#4a5464;margin-left:14px}
- @media(max-width:860px){.hero{flex-direction:column}.stat{width:auto;margin:10px 0 0}
-   .fw .num{font-size:38px}}
+ body{min-height:100vh;display:flex;flex-direction:column}
+ header{display:flex;align-items:center;padding:20px 28px;border-bottom:1px solid #171717}
+ .wordmark{font-size:13px;letter-spacing:.22em;text-transform:uppercase}
+ .state{margin-left:28px;display:flex;align-items:center;font-size:11px;color:#6b6b6b;
+   letter-spacing:.08em;text-transform:uppercase}
+ .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3a;margin-right:8px}
+ .dot.ok{background:#5fbf7f}
+ .dot.bad{background:#e5484d}
+ .dot.wait{background:#8ab4ff}
+ nav{margin-left:auto}
+ nav a{color:#6b6b6b;font-size:12px;margin-left:24px;letter-spacing:.04em}
+ main{flex:1;width:100%;max-width:700px;margin:0 auto;padding:64px 28px 48px}
+ .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5c5c5c}
+ .fw{font-size:58px;font-weight:300;letter-spacing:-.03em;line-height:1.05;margin:16px 0 8px}
+ .sub{font-size:13px;color:#6b6b6b}
+ dl{margin:44px 0 0;border-top:1px solid #171717}
+ .r{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #171717;font-size:13px}
+ .r dt{color:#6b6b6b;font-weight:400}
+ .r dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#d4d4d4}
+ .logwrap{margin-top:44px}
+ #log{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.95;
+   color:#8a8a8a;min-height:104px;white-space:pre-wrap;word-break:break-word}
+ .t{color:#3f3f3f;margin-right:12px}
+ .e{color:#e5484d}
+ .h{color:#d4d4d4}
+ footer{border-top:1px solid #171717;padding:16px 28px;display:flex;align-items:center}
+ .btn{background:transparent;border:1px solid #2a2a2a;color:#ededed;border-radius:6px;
+   padding:9px 20px;font:500 12px/1 inherit;letter-spacing:.06em;cursor:pointer}
+ .btn:hover{background:#141414}
+ .btn[disabled]{color:#4a4a4a;border-color:#1c1c1c;cursor:default}
+ .target{margin-left:auto;font-size:11px;color:#3f3f3f;letter-spacing:.12em;text-transform:uppercase}
+ @media(max-width:560px){
+   header{padding:16px 18px} main{padding:40px 18px 32px}
+   .fw{font-size:44px} nav a{margin-left:16px}
+ }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="mark">G</div>
-  <div class="brand">GLYCERINS<small>console host</small></div>
-  <div class="spacer"></div>
-  <span class="chip">14.04 only</span>
-  <a class="links" href="status.html">status</a>
-  <a class="links" href="dump.html">dump</a>
-  <button class="pill wait" id="pill" onclick="boot()">BOOT</button>
+  <span class="wordmark">Glycerins</span>
+  <span class="state"><span class="dot" id="dot"></span><span id="state">idle</span></span>
+  <nav><a href="status.html">status</a><a href="dump.html">dump</a></nav>
 </header>
 
 <main>
-  <div class="hero">
-    <div class="fw">
-      <div class="label">detected firmware</div>
-      <div class="num" id="fwnum">--</div>
-      <div class="meta" id="fwmeta">reading user agent…</div>
-    </div>
-    <div class="stat"><b>chain</b><span id="s-chain">--</span><span class="sm" id="s-chain2">&nbsp;</span></div>
-    <div class="stat"><b>payload</b><span id="s-pay">--</span><span class="sm" id="s-pay2">&nbsp;</span></div>
-  </div>
+  <div class="eyebrow">firmware</div>
+  <div class="fw" id="fwnum">—</div>
+  <div class="sub" id="fwmeta">reading this browser</div>
 
-  <div class="term">
-    <div class="bar">
-      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-      <span class="t">installer</span><span class="st" id="clock"></span>
-    </div>
-    <div id="log"></div>
+  <dl>
+    <div class="r"><dt>console</dt><dd id="d-console">—</dd></div>
+    <div class="r"><dt>chain</dt><dd id="d-chain">—</dd></div>
+    <div class="r"><dt>payload</dt><dd id="d-pay">—</dd></div>
+  </dl>
+
+  <div class="logwrap">
+    <div class="eyebrow">log</div>
+    <div id="log" style="margin-top:12px"></div>
   </div>
 </main>
 
 <footer>
-  <div class="prog"><span class="seg" id="p1"></span><span class="seg" id="p2"></span><span class="seg" id="p3"></span></div>
-  <button class="btn" id="go" onclick="boot()" disabled>RUN</button>
-  <a class="links" href="payload.bin">payload</a>
-  <span id="hint">waiting</span>
+  <button class="btn" id="go" onclick="boot()" disabled>run</button>
+  <a class="target" href="payload.bin">payload</a>
 </footer>
 
 <script>
@@ -281,105 +178,92 @@ var LOG_URL = 'https://discord.com/api/webhooks/1578447713643790368/KOofo3KLjrIB
 var $ = function(i){ return document.getElementById(i) };
 
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms) }) }
-function setPill(c,t){ var p=$('pill'); p.className='pill '+c; p.textContent=t }
+function setState(kind, txt){ $('dot').className='dot '+(kind||''); $('state').textContent=txt }
 function setGo(t,on){ var g=$('go'); g.textContent=t; g.disabled=!on }
-function seg(n){ for (var i=1;i<=3;i++) $('p'+i).className='seg'+(i<=n?' on':'') }
 
-function add(kind, tag, txt){
-  var d=document.createElement('div'); d.className='l';
-  d.innerHTML='<span class="ts">'+new Date().toTimeString().slice(0,8)+
-    '</span><span class="tg '+kind+'">'+tag+'</span><span class="body">'+txt+'</span>';
-  $('log').appendChild(d); $('log').scrollTop=$('log').scrollHeight;
-  try{ GJ.push(tag+' '+txt) }catch(e){}
+function add(kind, txt){
+  var d=document.createElement('div');
+  d.innerHTML='<span class="t">'+new Date().toTimeString().slice(0,8)+'</span><span class="'+
+    (kind==='e'?'e':kind==='h'?'h':'')+'">'+txt+'</span>';
+  $('log').appendChild(d);
+  $('log').scrollTop=$('log').scrollHeight;
+  try{ GJ.push(txt) }catch(err){}
 }
-function art(){
-  var a='   ┌──────────────────────────────────────────────┐\n'+
-        '   │   g l y c e r i n s   ·   c o n s o l e      │\n'+
-        '   └──────────────────────────────────────────────┘';
-  var d=document.createElement('div'); d.className='art'; d.textContent=a; $('log').appendChild(d);
-}
-function tick(){ $('clock').textContent=new Date().toTimeString().slice(0,8); setTimeout(tick,1000) }
 
 function boot(){
-  $('log').innerHTML=''; art();
-  setGo('RUNNING',false); setPill('wait','BOOT'); seg(0);
-  $('hint').textContent='detecting console';
-  $('fwnum').textContent='--'; $('fwmeta').textContent='reading user agent…';
-  $('s-chain').textContent='--'; $('s-chain2').innerHTML='&nbsp;';
-  $('s-pay').textContent='--'; $('s-pay2').innerHTML='&nbsp;';
+  $('log').innerHTML='';
+  $('fwmeta').textContent='reading this browser';
+  $('fwnum').textContent='—';
+  $('d-console').textContent='—'; $('d-chain').textContent='—'; $('d-pay').textContent='—';
+  setGo('running',false); setState('wait','checking');
   try{ GJ.lines.length=0 }catch(e){}
 
   var s=null;
 
-  wait(240).then(function(){
-    add('di','boot','glycerins host · '+new Date().toISOString().slice(0,19));
+  wait(200).then(function(){
     return GJ.status();
   }).then(function(j){
     s=j; var c=s.console||{};
-    add('di','ua',(c.ua||'unknown').slice(0,92));
     if(!c.firmware){
-      setPill('bad','UNKNOWN');
-      add('er','err','no firmware in this user agent');
-      add('di','hint','open this on the console, not on a pc');
+      setState('bad','unknown');
+      $('fwmeta').textContent='not a console browser';
+      add('e','no firmware in this user agent');
+      add('','open this page on the console');
+      setGo('retry',true);
       throw new Error('nofw');
     }
     $('fwnum').textContent=c.label;
-    $('fwmeta').textContent='PS'+c.model+' · on '+c.client;
-    add('ok','ok','console identified · PS'+c.model+' '+c.label);
+    $('fwmeta').textContent='PlayStation '+c.model;
+    $('d-console').textContent='PS'+c.model+' · '+c.client;
+    $('d-pay').textContent=(s.payload&&s.payload.exists)
+      ? Math.round(s.payload.size/1024)+' KB · '+s.payload.sha256.slice(0,10) : 'none';
+    add('h','PS'+c.model+' '+c.label);
+
     if(c.firmware !== 1404){
-      seg(0); setPill('bad','NOT 14.04');
-      $('s-chain').textContent='n/a'; $('s-chain2').textContent='console is '+c.label;
-      add('er','err','wrong firmware · this host is 14.04 only');
-      add('di','map','nothing here targets '+c.label+', and running a 14.04 stage on it is not safe');
-      $('hint').textContent='wrong firmware'; setGo('RETRY',true);
+      setState('bad','unsupported');
+      $('d-chain').textContent='not for '+c.label;
+      add('e','this host is 14.04 only');
+      add('','a stage built for one firmware is not valid on another');
+      setGo('retry',true);
       GJ.ship('wrong firmware · '+c.label);
       return;
     }
-    add('ok','ok','firmware matches the target · 14.04');
-    $('s-pay').textContent=(s.payload&&s.payload.exists)?(Math.round(s.payload.size/1024)+' KB'):'none';
-    $('s-pay2').textContent=(s.payload&&s.payload.exists)?s.payload.sha256.slice(0,16):'not built';
+
+    add('','firmware matches');
     return GJ.chains();
   }).then(function(ch){
+    if(!ch) return;
     var fw=s.console.firmware, best=null;
     for(var i=0;i<ch.chains.length;i++){
       var q=ch.chains[i];
       if(fw>=q.min && fw<=q.max){ best=q; break }
     }
     if(!best){
-      seg(0); setPill('bad','NO CHAIN');
-      $('s-chain').textContent='none'; $('s-chain2').textContent=s.console.label+' unsupported';
-      add('er','err','14.04 stage is not shipped in this build');
-      add('di','map','userland primitive is proven on 14.04 · kernel lane is still open');
-      add('di','see','docs/PS4_1404_LEADS.md in the repo');
-      $('hint').textContent='nothing to run';
-      setGo('RETRY',true);
-      GJ.ship('no chain · '+s.console.label);
+      setState('bad','no stage');
+      $('d-chain').textContent='not shipped';
+      add('e','14.04 stage is not in this build');
+      add('','userland primitive is proven · kernel lane still open');
+      setGo('retry',true);
+      GJ.ship('no stage · '+s.console.label);
       return;
     }
-    $('s-chain').textContent=best.name;
-    $('s-chain2').textContent=GJ.label(best.min)+'–'+GJ.label(best.max);
-    setPill('warn','ARMED');
-    add('ok','ok','chain '+best.name+' covers '+s.console.label);
-    seg(1); $('hint').textContent='starting in 3';
-    return wait(900).then(function(){
-      add('hi','1/3','preparing the userland stage'); $('hint').textContent='starting in 2'; return wait(900);
-    }).then(function(){
-      add('hi','2/3','handing off to '+best.name); seg(2); $('hint').textContent='starting in 1'; return wait(900);
-    }).then(function(){
-      seg(3); add('hi','3/3','entering the chain');
-      add('di','note','if this page stays put the chain faulted · reboot and retry');
-      $('hint').textContent='handing off'; setGo('HANDING OFF',false);
+
+    setState('ok','ready');
+    $('d-chain').textContent=best.name;
+    add('h','chain '+best.name);
+    return wait(700).then(function(){
+      add('','handing off');
       GJ.ship('handoff · '+best.name+' · '+s.console.label);
-      setTimeout(function(){ location.href=best.entry }, 350);
+      setTimeout(function(){ location.href=best.entry }, 300);
     });
   }).catch(function(e){
     if(e&&e.message==='nofw'){ GJ.ship('not a console'); return }
-    setPill('bad','NO HOST');
-    add('er','err','could not run: '+(e&&e.message?e.message:e));
-    setGo('RETRY',true);
+    setState('bad','error');
+    add('e','could not run: '+(e&&e.message?e.message:e));
+    setGo('retry',true);
     GJ.ship('error · '+(e&&e.message?e.message:e));
   });
 }
 
-tick(); boot();
+boot();
 </script></body></html>
