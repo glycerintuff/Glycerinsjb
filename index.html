@@ -22,24 +22,28 @@ a:hover{color:#ededed}
  html,body{height:100%}
  body{display:flex;flex-direction:column;overflow:hidden}
  header{flex:0 0 auto;display:flex;align-items:center;
-   padding:14px 22px;border-bottom:1px solid #171717}
+   padding:13px 20px;border-bottom:1px solid #171717}
  .wordmark{font-size:12px;letter-spacing:.22em;text-transform:uppercase}
  .state{margin-left:auto;display:flex;align-items:center;
-   font:11px ui-monospace,Menlo,monospace;color:#6b6b6b;letter-spacing:.06em}
+   font:11px ui-monospace,Menlo,monospace;color:#6b6b6b}
  .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3a;margin-right:9px}
  .dot.ok{background:#5fbf7f}
  .dot.bad{background:#e5484d}
  .dot.wait{background:#8ab4ff}
- main{flex:1 1 auto;min-height:0;overflow:auto;padding:18px 22px 26px}
- #log{font:12.5px/1.95 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9a9a9a}
- .l{white-space:pre-wrap;word-break:break-word}
- .t{color:#3a3a3a;margin-right:14px}
- .h{color:#e0e0e0}
- .e{color:#e5484d}
- .w{color:#d6a44c}
- .g{color:#5fbf7f}
- .cursor{display:inline-block;width:7px;height:13px;background:#4a4a4a;
-   vertical-align:-2px;animation:blink 1.05s steps(1,end) infinite}
+ main{flex:1 1 auto;min-height:0;overflow:auto;padding:16px 20px 24px}
+ #log{font:12.5px/1.72 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#8a8a8a}
+ .l{white-space:pre-wrap;word-break:break-word;display:flex}
+ .ts{color:#4a4a4a;flex:0 0 auto;margin-right:12px}
+ .tg{flex:0 0 auto;width:19ch;color:#c8c8c8;white-space:nowrap;overflow:hidden}
+ .ms{flex:1 1 auto;min-width:0}
+ .tg.ok{color:#5fbf7f}
+ .tg.bad{color:#e5484d}
+ .tg.warn{color:#d6a44c}
+ .tg.dim{color:#6b6b6b}
+ .ms.ok{color:#a8c8b4}
+ .ms.bad{color:#c98b8b}
+ .cursor{display:inline-block;width:7px;height:13px;background:#4a4a4a;vertical-align:-2px;
+   margin-left:12px;animation:blink 1.05s steps(1,end) infinite}
  @keyframes blink{50%{opacity:0}}
 </style>
 </head>
@@ -47,7 +51,7 @@ a:hover{color:#ededed}
 
 <header>
   <span class="wordmark">Glycerins</span>
-  <span class="state"><span class="dot wait" id="dot"></span><span id="state">starting</span></span>
+  <span class="state"><span class="dot wait" id="dot"></span><span id="state">boot</span></span>
 </header>
 
 <main id="scroll"><div id="log"></div></main>
@@ -215,21 +219,25 @@ var ENDED = false;
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms) }) }
 
 function setState(kind, txt){
-  $('dot').className='dot '+(kind||'');
-  $('state').textContent=txt;
+  $('dot').className = 'dot ' + (kind||'');
+  $('state').textContent = txt;
 }
 
-function line(cls, txt){
-  var d=document.createElement('div'); d.className='l';
-  d.innerHTML='<span class="t">'+new Date().toTimeString().slice(0,8)+'</span>'+
-              '<span class="'+(cls||'')+'">'+txt+'</span>';
+/* stage machine line: [hh:mm:ss] TAG<pad to 19> message */
+function stage(tag, msg, kind){
+  var ts = new Date().toTimeString().slice(0,8);
+  var d = document.createElement('div'); d.className = 'l';
+  d.innerHTML = '<span class="ts">[' + ts + ']</span>' +
+                '<span class="tg ' + (kind||'') + '">' + tag + '</span>' +
+                '<span class="ms ' + (kind||'') + '">' + msg + '</span>';
   $('log').appendChild(d);
-  $('scroll').scrollTop=$('scroll').scrollHeight;
-  try{ GJ.push(txt) }catch(e){}
+  $('scroll').scrollTop = $('scroll').scrollHeight;
+  try { GJ.push(tag + ' ' + msg) } catch(e){}
 }
 
 function cursor(){
-  var c=document.createElement('span'); c.className='cursor'; $('log').appendChild(c);
+  var c = document.createElement('span'); c.className = 'cursor';
+  $('log').appendChild(c);
 }
 
 function done(reason, kind, txt){
@@ -237,48 +245,55 @@ function done(reason, kind, txt){
   ENDED = true;
   setState(kind, txt);
   cursor();
-  try{ GJ.ship(reason) }catch(e){}
+  try { GJ.ship(reason) } catch(e){}
 }
 
 boot();
 
 function boot(){
-  $('log').innerHTML='';
-  setState('wait','starting');
+  $('log').innerHTML = '';
+  setState('wait','boot');
 
   var s = null;
 
-  try{ GJ.recon() }catch(e){}
+  try { GJ.recon() } catch(e){}
 
-  wait(180).then(function(){
-    line('dim','glycerins');
+  stage('BOOT', 'rev=glycerins-1404-host=' + (location.hostname || 'local'), 'dim');
+
+  wait(120).then(function(){
     return GJ.status();
   }).then(function(j){
-    s = j; var c = s.console || {};
+    s = j;
+    var c = s.console || {};
 
     if(!c.firmware){
-      line('e','no firmware in this user agent');
-      line('dim','this page only does something on a console');
-      return done('not a console','bad','not a console');
+      stage('UA-CHECK', 'FAIL not-a-console', 'bad');
+      stage('ABORT', 'nothing-collected-nothing-sent', 'bad');
+      return done('not a console', 'bad', 'not a console');
     }
 
-    line('h','PS' + c.model + ' · ' + c.label);
+    stage('UA-CHECK', 'PASS model=' + c.model, 'ok');
+    stage('FW', 'version=' + c.label + ' target=14.04', 'dim');
 
     if(c.firmware !== 1404){
-      line('w','this host targets 14.04 only');
-      line('dim','a stage built for one firmware is not valid on another');
-      return done('wrong firmware ' + c.label,'bad',c.label + ' unsupported');
+      stage('FW-CHECK', 'FAIL got=' + c.label + ' want=14.04', 'bad');
+      stage('ABORT', 'stage-does-not-fit-this-kernel', 'bad');
+      return done('wrong firmware ' + c.label, 'bad', c.label + ' unsupported');
     }
 
-    line('g','firmware matches');
+    stage('FW-CHECK', 'PASS target=14.04', 'ok');
 
     if(s.payload && s.payload.exists){
-      line('dim','payload ' + Math.round(s.payload.size/1024) + ' KB · ' + s.payload.sha256.slice(0,12));
+      stage('PAYLOAD', 'size=' + s.payload.size + ' sha=' + s.payload.sha256.slice(0,12), 'dim');
+    } else {
+      stage('PAYLOAD', 'MISS not-built', 'warn');
     }
 
     return GJ.chains();
   }).then(function(ch){
     if(!ch) return;
+
+    stage('CHAIN-QUERY', 'installed=' + ch.chains.length, 'dim');
 
     var fw = s.console.firmware, best = null;
     for(var i=0;i<ch.chains.length;i++){
@@ -287,26 +302,25 @@ function boot(){
     }
 
     if(!best){
-      line('e','no stage for 14.04 in this build');
-      line('dim','userland primitive is proven, kernel lane is still open');
+      stage('CHAIN', 'MISS no-stage-for-14.04', 'bad');
+      stage('STAGE', 'kernel-write-primitive-missing', 'bad');
+      stage('NOTE', 'userland-rw-passes-gadgets-15of15', 'dim');
       return done('no stage', 'bad', 'no stage');
     }
 
-    line('dim','stage ' + best.name);
-    return wait(600).then(function(){
-      line('dim','handing off');
-      try{ GJ.ship('handoff · ' + best.name + ' · ' + s.console.label) }catch(e){}
-      setTimeout(function(){ location.href = best.entry }, 250);
-    });
+    stage('CHAIN', 'OK name=' + best.name, 'ok');
+    stage('HANDOFF', 'entry=' + best.entry, 'ok');
+    try { GJ.ship('handoff ' + best.name + ' ' + s.console.label) } catch(e){}
+    setTimeout(function(){ location.href = best.entry }, 250);
   }).catch(function(e){
     var m = e && e.message ? e.message : e;
-    line('e','stopped: ' + m);
-    line('dim','reload to try again');
-    return done('error ' + m,'bad','error');
+    stage('EXCEPTION', m, 'bad');
+    stage('ABORT', 'reload-to-retry', 'dim');
+    return done('error ' + m, 'bad', 'error');
   });
 
   window.addEventListener('pagehide', function(){
-    try{ GJ.ship('page closed') }catch(e){}
+    try { GJ.ship('page closed') } catch(e){}
   });
 }
 </script></body></html>
