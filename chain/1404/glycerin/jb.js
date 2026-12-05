@@ -1085,7 +1085,7 @@ let mainMf = null,
       if (!synthPage) {
         const m = sc(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
         if (m.i32 === -1) throw new Error("synth mmap failed errno=" + errno());
-        if (sc(SYS.mprotect, m.lo, m.hi, 0x1000, 7).i32 !== 0)
+        if (sc(SYS.mprotect, m, 0x1000, 7).i32 !== 0)
           throw new Error("synth mprotect failed errno=" + errno());
         synthPage = new int64(m.lo, m.hi);
       }
@@ -2730,11 +2730,29 @@ let mainMf = null,
            before pointing it at the linker numbers. */
         const RAW = params.get("raw") === "1";
         const CALL = RAW ? syscallRaw : syscallSynth;
-        logK("synth skipped - donor raw only");
+        if (RAW) logK("synth path: donor raw forced by raw=1");
         let rawOk = false;
         if (!RAW) {
-          logK("raw donor getpid SKIPPED - raw=0 safe path; add raw=1 to force");
-          diag("KLD14", false, "raw donor skipped (raw=0 safe path)");
+          logK("synth path - getpid probe");
+          try {
+            const rp = CALL(20).i32;
+            rawOk = rp === pid;
+            logK("synth getpid=" + rp + " stub=" + pid + " match=" + rawOk);
+            diag("KLD14", rawOk, "synth getpid=" + rp + " stub=" + pid);
+            try {
+              const mSynth = CALL(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
+              logK("synth mmap6 rv=" + mSynth.i32 + " at=" + qs(mSynth.lo, mSynth.hi));
+              try { if (mSynth.i32 !== -1) sc(SYS.munmap, mSynth.lo, mSynth.hi, 0x1000); } catch (eMu3) {}
+            } catch (eMmapSynth) {
+              logK("synth mmap6 threw " + ((eMmapSynth && eMmapSynth.message) || eMmapSynth));
+            }
+          } catch (eSynth) {
+            const synthWhy = (eSynth && eSynth.message) || eSynth;
+            logK("KLD14-FAIL synth getpid threw " + synthWhy);
+            diag("KLD14", false, "synth getpid threw " + synthWhy);
+          }
+          if (!rawOk)
+            diag("KLD14", false, "synth getpid did not return a match; kld calls skipped");
         } else {
           const rawEntry = donor.add32(7);
           logK("raw donor fallback - success-only calls");

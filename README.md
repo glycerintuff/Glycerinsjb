@@ -90,11 +90,13 @@ probe. The AIO landing is still closed on 14.04 — `afterglow=glycerin` opens
 landing pad can panic; the AIO14 probe (`afterglow=aio14`) is read-only.
 
 `/chain/1404/glycerin/kld.html` runs the KLD14 read-only linker probe
-(`afterglow=kldprobe`). It now builds an RWX synth stub
-(`48 c7 c0 <nr>; 49 89 ca; 0f 05; c3`) for kldnext/kldstat/kldsym and runs the
-DMAP getpid/mmap6 check through it. `raw` (`raw=1`) uses the old donor tail for
-comparison; `safe` (`raw=0`) is the synth path. `save log` dumps the terminal,
-`clear guard` resets a restored tab.
+(`afterglow=kldprobe`). The default `safe` path now actually uses the RWX synth
+stub (`48 c7 c0 <nr>; 49 89 ca; 0f 05; c3`) for kldnext 307 / kldstat 308 /
+kldsym 337, after proving getpid 20 through the same stub. The old build called
+`mprotect(m.lo, m.hi, 0x1000, 7)` instead of `mprotect(m, 0x1000, 7)` and then
+never invoked the synth on `raw=0`; both are fixed in build 21. `raw` (`raw=1`)
+uses the old donor tail for comparison. `save log` dumps the terminal, `clear
+guard` resets a restored tab.
 
 The b10 dce stage remains at `/chain/1404/` as legacy. It opened `/dev/dce`,
 `kqueue()` and swept filter ids `-47..-11`; it stopped at `FILTERS-LIVE` or a
