@@ -141,6 +141,24 @@ function stubFor(num) {
   return null;
 }
 
+function findStub(num) {
+  const cached = stubFor(num);
+  if (cached) return cached;
+  const c = host();
+  const base = c.libkernelBase;
+  if (!base) return null;
+  const limit = (c.off && c.off.k_scan_stage1) || 0x200000;
+  for (let o = 0; o < limit; o += 16) {
+    const q = c.p.read8(base.add32(o));
+    if ((q.low & 0x00ffffff) !== 0xc0c748 || (q.hi >>> 24) !== 0x49) continue;
+    const n = ((q.low >>> 24) | ((q.hi & 0x00ffffff) << 8)) >>> 0;
+    if (n !== num) continue;
+    STATE.stubs[num] = base.add32(o);
+    return STATE.stubs[num];
+  }
+  return null;
+}
+
 function sc(num) {
   const a = Array.prototype.slice.call(arguments, 1);
   const t = stubFor(num);
@@ -301,18 +319,50 @@ function shooter(gad) {
     this.why = null;
 
     
-    say("    [take] step 1: pipe2() ...");
+    say("    [take] step 1: pipe() ...");
     const pipeBuf = alloc(8);
-    const pipeRv = sc(S.pipe2, pipeBuf.at, 0).i32;
-    if (pipeRv < 0) {
-      this.why = "pipe2 failed errno=" + host().errno();
-      return null;
+    let pipeRv = -1;
+    let pipeApi = "pipe";
+    let pipeWhy = "";
+    const p42 = findStub(42);
+    if (p42) {
+      pipeRv = host().callAddr(p42, [pipeBuf.at]).i32;
+      if (pipeRv < 0) {
+        pipeWhy = "pipe(42) rv=" + pipeRv + " errno=" + host().errno();
+        say("    [take] " + pipeWhy + "; trying pipe2(542) ...");
+      }
+    } else {
+      pipeWhy = "pipe(42) has no libkernel stub";
+      say("    [take] " + pipeWhy + "; trying pipe2(542) ...");
     }
-    const pipeR = pipeBuf.dv.getInt32(0, true);
-    const pipeW = pipeBuf.dv.getInt32(4, true);
-    say("    [take] step 1: pipe read=" + pipeR + " write=" + pipeW);
-    this.devs.push(pipeR);
-    this.devs.push(pipeW);
+    if (pipeRv < 0) {
+      pipeApi = "pipe2";
+      try {
+        pipeRv = sc(S.pipe2, pipeBuf.at, 0).i32;
+        if (pipeRv < 0) {
+          pipeWhy += "; pipe2(542) rv=" + pipeRv + " errno=" + host().errno();
+        }
+      } catch (e) {
+        pipeWhy += "; pipe2(542) unavailable: " + (e && e.message);
+      }
+    }
+
+    let pipeR, pipeW = -1;
+    if (pipeRv >= 0) {
+      pipeR = pipeBuf.dv.getInt32(0, true);
+      pipeW = pipeBuf.dv.getInt32(4, true);
+      say("    [take] step 1: " + pipeApi + " rv=0 read=" + pipeR + " write=" + pipeW);
+      this.devs.push(pipeR);
+      if (pipeW >= 0) this.devs.push(pipeW);
+    } else {
+      const d = this.hold("/dev/dipsw");
+      if (d < 0) {
+        this.why = pipeWhy + "; dipsw fallback refused errno=" + host().errno();
+        return null;
+      }
+      pipeR = d;
+      say("    [take] step 1: pipe unavailable (" + pipeWhy + "); dipsw fallback fd=" + d);
+    }
 
     const watched = pipeR;
 

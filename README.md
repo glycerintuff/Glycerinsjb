@@ -76,11 +76,12 @@ The AIO page has a `probe` link, and
 syscall. `DIAG PROBE: PASS` means the WebKit mapping and pthread entry actually
 executed; no HEN is loaded in that run.
 
-The `/dev/dipsw` preflight reports `multi-open=4/4`, but the shooter no longer
-opens dipsw units: it builds a `pipe2()` read/write pair and duplicates the
-read end for the watched/doomed guards. The 4-open limit cannot starve the shot
-before the spray. `seed`/`spare` are 45/8 dup fds. The current AIO failure is
-the base leak (`[1] leak: queue=null sprays=0`), not the hen payload.
+The `/dev/dipsw` preflight reports `multi-open=4/4`, but the shooter prefers
+`pipe()` 42, falls back to `pipe2()` 542, and only then to one `/dev/dipsw` fd.
+It duplicates the read end for the watched/doomed guards and logs the exact
+error from each fallback. A single dipsw open cannot hit the three-open APM
+limit; `seed`/`spare` are 45/8 dup fds. The current AIO failure is the base leak
+(`[1] leak: queue=null sprays=0`), not the hen payload.
 
 The `/chain/1404/glycerin/` lane is the 14.04 userland lane: proven WebKit R/W
 (`mem.js` read/write1/2/4/8), 15/15 gadgets, an AIO landing pad and the AIO14
