@@ -364,8 +364,6 @@ function shooter(gad) {
       say("    [take] step 1: pipe unavailable (" + pipeWhy + "); dipsw fallback fd=" + d);
     }
 
-    const watched = pipeR;
-
     say("    [take] step 2: dup read-end for doomed ...");
     const doomed = sc(S.dup, pipeR).i32;
     say("    [take] step 2: doomed fd=" + doomed);
@@ -373,6 +371,11 @@ function shooter(gad) {
       this.why = "dup failed errno=" + host().errno();
       return null;
     }
+
+    /* Watch the fd that take() actually closes. The kqueue knote is tied to
+       this fd, so closing pipeR's other dup leaves the knote alive and the
+       spray has no freed object to reclaim. */
+    const watched = doomed;
 
     const unit = this.fired;
     STATE.units[unit] = true;
