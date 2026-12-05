@@ -1,5 +1,5 @@
 {
- "build": 12,
+ "build": 14,
  "target": 1404,
  "chain": {
   "name": "1404",
@@ -16,6 +16,7 @@
   "chain/1404/aio/jb.html",
   "chain/1404/glycerin/index.html",
   "chain/1404/glycerin/jb.html",
+  "chain/1404/glycerin/kld.html",
   "chain/1404/index.html",
   "chain/1404/lapse/index.html",
   "dump.html",

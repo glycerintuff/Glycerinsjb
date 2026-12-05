@@ -28,11 +28,15 @@
  body.fail #msg{color:#ff6262}
  .notice{margin:1em 0;padding:8px 10px;border:1px solid #5a2a2a;background:#1a0d0d;color:#ff9999}
  .ok{color:#45d16b}.bad{color:#ff6262}.warn{color:#e3b341}
+ .mini{background:#0e141b;border:1px solid #253243;color:#9fb4cc;font:11px/1.4 inherit;
+   padding:2px 7px;margin-left:8px;cursor:pointer;text-decoration:none;display:inline-block;
+   vertical-align:middle}
+ .mini:hover{color:#fff;border-color:#3a5674}
  #foot{flex:0 0 auto;padding:8px 14px;border-top:1px solid #111820;color:#4d5662;font-size:10px}
 </style>
 </head>
 <body>
-<div id="brand"><b>Glycerin AIO</b> · 14.04</div>
+<div id="brand"><b>Glycerin AIO</b> · 14.04 <button id="save" class="mini">save log</button></div>
 <div id="ramBox">RAM: checking...</div>
 <div id="spin"></div>
 <div id="msg">Restart your console</div>
@@ -44,6 +48,22 @@
   } else {
     import("./jb-g.js?v=1404aio&_t=" + Date.now());
   }
+</script>
+<script>
+(function () {
+  var b = document.getElementById("save");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    var o = document.getElementById("out");
+    var t = o ? o.textContent : "";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([t + "\n"], { type: "text/plain" }));
+    a.download = "glycerin-aio-1404-" + Date.now() + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+})();
 </script>
 </body>
 </html>

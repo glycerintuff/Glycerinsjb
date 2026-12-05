@@ -15,6 +15,7 @@ Live: https://glycerinsjb.pages.dev
 | `/chain/1404/aio/jb.html?afterglow=run&log=1...` | the running page. |
 | `/chain/1404/glycerin/` | Glycerin 14.04 userland lane. auto-runs the AIO (`afterglow=glycerin&log=1`) in the same plain terminal. the AIO landing pad is closed; `aio14`, `kprobe` and `kfind` remain reachable by query. |
 | `/chain/1404/glycerin/jb.html?afterglow=aio14&log=1` | AIO14 read-only probe. |
+| `/chain/1404/glycerin/kld.html` | KLD14 read-only linker probe. auto-runs `afterglow=kldprobe&log=1`; logs the raw donor pre-call, per-subsystem `DIAG` OK/FAIL, and has `save log` plus `clear guard`. |
 | `/chain/1404/?v=b10` | legacy b10 dce stage. kept at the old path, not the installer target. |
 | `/chain/1404/?stop=payload` | legacy b10 payload check. |
 | `/chain/1404/lapse/` | LAPSE host page, Glycerin-branded. the AIO lane is dead on 14.04; the page is kept for the record. |
@@ -27,8 +28,12 @@ Live: https://glycerinsjb.pages.dev
 The active chain keeps its entire run in the terminal. When a host provides
 `/api/seed` or `ag_log`, the early marks are posted there synchronously so a
 dead renderer still leaves the last step; on the static site those endpoints
-404 and the terminal keeps the run. The legacy b10 page still ships one `.txt`
-per console.
+404 and the terminal keeps the run. `DIAG` and `KLD14` marks are posted too,
+and the AIO / Glycerin / KLD14 pages have a `save log` button that dumps the
+same terminal text to a `.txt`. `clear guard` (`fresh=1`) drops the
+`ps4.kprobe.run` sessionStorage key and the `kprobe` cookie so a restored tab
+does not hit the reload guard. The legacy b10 page still ships one `.txt` per
+console.
 
 ## support files
 
@@ -49,14 +54,26 @@ The installer enters the full AIO at `/chain/1404/aio/`. That is the
 14.04-testing afterglow-g chain: 14.04 kernel offsets, the patchset, and the
 `hen` payload slot. The reference reports WebKit UAF PASS, kernel read PASS and
 patch preflight 15/15, with the dipsw spray still in progress. The page logs the
-run; it does not claim a jailbreak, and the missing `hen1404.bin` is visible in
-the log as the fallback to `hen1402_184.bin`.
+run; it does not claim a jailbreak. The 14.04 `hen1404.bin` is still missing;
+the preflight now falls back to `hen1402_184.bin` when `hen1404` is absent or
+does not start with `E9`, and logs `DIAG HEN PAYLOAD: OK ... file=
+hen1402_184.bin`. That fallback is a 14.02 payload, not a confirmed 14.04 HEN.
+
+The AIO lane emits `DIAG` lines for userland R/W, kernel base, syscall stubs,
+dipsw, HEN payload, kernel patch and HEN thread. The AIO page has `save log`;
+use it if the renderer dies before the terminal can be read.
 
 The `/chain/1404/glycerin/` lane is the 14.04 userland lane: proven WebKit R/W
 (`mem.js` read/write1/2/4/8), 15/15 gadgets, an AIO landing pad and the AIO14
 probe. The AIO landing is still closed on 14.04 — `afterglow=glycerin` opens
 `/dev/dce`, races 24 close/delete/spray rounds and logs every attempt. The
 landing pad can panic; the AIO14 probe (`afterglow=aio14`) is read-only.
+
+`/chain/1404/glycerin/kld.html` runs the KLD14 read-only linker probe
+(`afterglow=kldprobe`). It now skips the raw donor `getpid` by default so the
+page does not kill the renderer; `raw test` / `raw=1` opts into the crash
+line. The stub `sc(SYS.getpid)` path works; the raw donor tail does not return.
+`save log` dumps the terminal, `clear guard` resets a restored tab.
 
 The b10 dce stage remains at `/chain/1404/` as legacy. It opened `/dev/dce`,
 `kqueue()` and swept filter ids `-47..-11`; it stopped at `FILTERS-LIVE` or a

@@ -248,7 +248,7 @@ function mark(tag, detail) {
      the last one. The bulk of the log is the kernel stage's own `say`,
      which afterglow posts itself. */
   try {
-    if (/^(FW|PRIMITIVE-OK|BASES|PROOF-OK|PROOF-FAIL|GADGET-BAD|STUBS|AG-FAIL|JB-THREW|FW-UNSUPPORTED|HX1400-LIBKERNEL-ALIGN|HELLO|HELLO-FAIL|KFIND|AIO14|AIO14-FAIL|LAPSE14|LAPSE14-FAIL|PROLAPSE|PROLAPSE-FAIL|UMTX14|UMTX14-FAIL|KV14|KV14-FAIL|glycerin|glycerin-FAIL)$/.test(tag)) {
+    if (/^(FW|PRIMITIVE-OK|BASES|PROOF-OK|PROOF-FAIL|GADGET-BAD|STUBS|AG-FAIL|JB-THREW|FW-UNSUPPORTED|HX1400-LIBKERNEL-ALIGN|HELLO|HELLO-FAIL|KFIND|DIAG|KLD14|KLD14-FAIL|AIO14|AIO14-FAIL|LAPSE14|LAPSE14-FAIL|PROLAPSE|PROLAPSE-FAIL|UMTX14|UMTX14-FAIL|KV14|KV14-FAIL|glycerin|glycerin-FAIL)$/.test(tag)) {
       const x = new XMLHttpRequest();
       x.open("POST", "/api/seed", false);
       x.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
@@ -280,6 +280,11 @@ function mark(tag, detail) {
       outEl.scrollHeight;
   }
 
+}
+
+function diag(label, ok, detail) {
+  mark("DIAG", label + ": " + (ok ? "OK" : "FAIL") +
+    (detail == null || detail === "" ? "" : "  " + String(detail)));
 }
 
 function trace(tag, detail) {
@@ -687,6 +692,12 @@ let mainMf = null,
        the run id before the primitive and refuse the same id again. /k
        makes a fresh id each time it is opened, so a deliberate retry still
        works after a cold boot. */
+    if (params.get("fresh") === "1") {
+      try { sessionStorage.removeItem("ps4.kprobe.run"); } catch (eFresh) {}
+      try { document.cookie = "kprobe=; path=/; max-age=0"; } catch (eFreshCookie) {}
+      mark("DIAG", "reload-guard cleared (fresh=1)");
+    }
+
     const KRUN = params.get("krun") || "";
     if (KRUN) {
       let seen = "";
@@ -702,7 +713,9 @@ let mainMf = null,
       if (seen === KRUN) {
         mark("KFIND", "reload-guard " + KRUN +
           " already started - close the tab and reopen from the User's Guide");
-        state("reload guard - close tab and reopen from User's Guide", "warn");
+        diag("KFIND", false, "reload-guard " + KRUN +
+          " already started; previous run did not finish - clear guard and retry");
+        state("reload guard - clear guard and retry", "warn");
         return;
       }
       try {
@@ -737,6 +750,7 @@ let mainMf = null,
         pairStatus.promoted,
     );
     mark("PRIMITIVE-OK", "");
+    diag("USERLAND R/W", true, "primitive ok; read/write primitive installed");
 
     const cell = p.leakval(Math.expm1);
     const nativeFn = p.read8(
@@ -767,6 +781,7 @@ let mainMf = null,
     }
 
     mark("BASES", "webkit=" + webkitBase + " libkernel=" + libkernelBase);
+    diag("KERNEL BASE", !!libkernelBase, "libkernel=" + (libkernelBase || "none"));
     const aligned = (v) => v.hi > 0 && (v.low & 0x3fff) === 0;
     if (
       !check(
@@ -870,7 +885,13 @@ let mainMf = null,
       " jit533=" + (stubAddr.has(533) ? "yes" : "no") +
       " mmap477=" + (stubAddr.has(477) ? "yes" : "no"));
     const miss = Object.keys(SYS).filter((k) => !stubAddr.has(SYS[k]));
+    diag("SYSCALL STUBS", stubAddr.size > 0,
+      "total=" + stubAddr.size + " seeded=" + seeded + " scanned=" + scanned +
+      " missing=" + (miss.join(",") || "none"));
     const missRequired = miss.filter((k) => RACE_ONLY.indexOf(k) < 0);
+    diag("SYSCALL PAGE", missRequired.length === 0,
+      missRequired.length ? "missing " + missRequired.join(",") :
+        "all required stubs present");
     if (
       !check(
         "syscall-page-needs-stub",
@@ -2661,7 +2682,7 @@ let mainMf = null,
         return "0x" + (hi >>> 0).toString(16).padStart(8, "0") +
           (lo >>> 0).toString(16).padStart(8, "0");
       };
-      const K = function (line) { mark("KFIND", line); };
+      const K = function (line) { mark("KLD14", line); };
       const kernelish = function (lo, hi) {
         return hi === 0xffffffff &&
           lo >= 0x80000000 && lo < 0xe0000000;
@@ -2685,13 +2706,29 @@ let mainMf = null,
 
         /* Prove the raw chain on a syscall whose answer we already know
            before pointing it at the linker numbers. */
+        const RAW = params.get("raw") === "1";
+        logK("synth skipped - donor raw only");
         let rawOk = false;
-        try {
-          const rp = syscallRaw(20).i32;
-          rawOk = rp === pid;
-          logK("raw getpid=" + rp + " stub=" + pid + " match=" + rawOk);
-        } catch (eRaw) {
-          logK("raw getpid threw " + ((eRaw && eRaw.message) || eRaw));
+        if (!RAW) {
+          logK("raw donor getpid SKIPPED - safe default; append raw=1 to test the donor tail");
+          diag("KLD14", false, "raw donor skipped (safe default); raw=1 reproduces the renderer reload");
+        } else {
+          const rawEntry = donor.add32(7);
+          logK("raw donor fallback - success-only calls");
+          logK("raw call getpid via donor tail=" + qs(t0, t1) +
+            " entry=" + rawEntry + "  (no result after this = renderer reload)");
+          try {
+            const rp = syscallRaw(20).i32;
+            rawOk = rp === pid;
+            logK("raw getpid=" + rp + " stub=" + pid + " match=" + rawOk);
+            diag("KLD14", rawOk, "raw getpid=" + rp + " stub=" + pid);
+          } catch (eRaw) {
+            const rawWhy = (eRaw && eRaw.message) || eRaw;
+            logK("KLD14-FAIL raw getpid threw " + rawWhy);
+            diag("KLD14", false, "raw getpid threw " + rawWhy);
+          }
+          if (!rawOk)
+            diag("KLD14", false, "raw donor getpid did not return a match; kld calls skipped");
         }
         let kbase = null;
         if (rawOk) {
@@ -2884,6 +2921,8 @@ let mainMf = null,
         }
         logK("kldprobe done knodes=" + knodes + " khits=" + khits +
           " kbase=" + (kbase || "none"));
+        diag("KLD14", !!kbase, "kldprobe done kbase=" + (kbase || "none") +
+          " knodes=" + knodes + " khits=" + khits);
         try {
           await fetch("/api/finder/blob?name=ps4-1404-kldprobe", {
             method: "POST", body: report.join("\n") + "\n",
@@ -2891,7 +2930,8 @@ let mainMf = null,
           });
         } catch (eBlob) {}
       } catch (eProbe) {
-        logK("kldprobe FAIL " + ((eProbe && eProbe.message) || eProbe));
+        logK("KLD14-FAIL kldprobe " + ((eProbe && eProbe.message) || eProbe));
+        diag("KLD14", false, "kldprobe " + ((eProbe && eProbe.message) || eProbe));
       }
       finishUI(true);
       return;
@@ -3539,6 +3579,7 @@ let mainMf = null,
     try { finishUI(false); } catch (e) {}
   } catch (eOuter) {
     try { mark("JB-THREW", (eOuter && eOuter.message) || String(eOuter)); } catch (e) {}
+    try { diag("RUN", false, (eOuter && eOuter.message) || String(eOuter)); } catch (e) {}
     try { clearInterval(watchdog); } catch (e) {}
     // Put it on the television. A failure in the WebKit stage touched
     // NOTHING -- no apm unit spent, no kernel byte written. Reopening the

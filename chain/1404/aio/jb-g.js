@@ -253,6 +253,11 @@ function state(t, c) {
   stateEl.textContent = t;
   stateEl.className = c || "";
 }
+function diag(label, ok, detail) {
+  mark("DIAG", label + ": " + (ok ? "OK" : "FAIL") +
+    (detail == null || detail === "" ? "" : "  " + String(detail)));
+}
+
 function check(name, ok, detail) {
   if (ok) {
     passCount++;
@@ -261,6 +266,7 @@ function check(name, ok, detail) {
     failCount++;
     mark("PROOF-FAIL", name + (detail ? "  " + detail : ""));
   }
+  diag(name, ok, detail);
   return ok;
 }
 
@@ -648,6 +654,7 @@ let allDone = false,
         "   (promotion off: the 137 MB stays pinned)",
     );
     mark("PRIMITIVE-OK", "");
+    diag("USERLAND R/W", true, "primitive ok; read/write primitive installed");
 
     const cell = p.leakval(Math.expm1);
     const nativeFn = p.read8(
@@ -678,6 +685,7 @@ let allDone = false,
     }
 
     mark("BASES", "webkit=" + webkitBase + " libkernel=" + libkernelBase);
+    diag("KERNEL BASE", !!libkernelBase, "libkernel=" + (libkernelBase || "none"));
     const aligned = (v) => v.hi > 0 && (v.low & 0x3fff) === 0;
     if (
       !check(
@@ -777,6 +785,8 @@ let allDone = false,
       scanned++;
     }
     mark("STUBS", "seeded=" + seeded + " scanned=" + scanned);
+    diag("SYSCALL STUBS", stubAddr.size > 0,
+      "total=" + stubAddr.size + " seeded=" + seeded + " scanned=" + scanned);
     const miss = Object.keys(SYS).filter((k) => !stubAddr.has(SYS[k]));
     if (!check("syscall-page-needs-stub", miss.length === 0, miss.join(",")))
       return;

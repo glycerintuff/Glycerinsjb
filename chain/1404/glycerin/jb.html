@@ -28,11 +28,19 @@
  body.fail #msg{color:#ff6262}
  .notice{margin:1em 0;padding:8px 10px;border:1px solid #5a2a2a;background:#1a0d0d;color:#ff9999}
  .ok{color:#45d16b}.bad{color:#ff6262}.warn{color:#e3b341}
+ .mini{background:#0e141b;border:1px solid #253243;color:#9fb4cc;font:11px/1.4 inherit;
+   padding:2px 7px;margin-left:8px;cursor:pointer;text-decoration:none;display:inline-block;
+   vertical-align:middle}
+ .mini:hover{color:#fff;border-color:#3a5674}
  #foot{flex:0 0 auto;padding:8px 14px;border-top:1px solid #111820;color:#4d5662;font-size:10px}
 </style>
 </head>
 <body>
-<div id="brand"><b>Glycerin</b> · 14.04 · AIO</div>
+<div id="brand"><b>Glycerin</b> · 14.04 · AIO
+  <button id="save" class="mini">save log</button>
+  <button id="fresh" class="mini">clear guard</button>
+  <a class="mini" href="kld.html">kld14</a>
+</div>
 <div id="ramBox">RAM: checking...</div>
 <div id="spin"></div>
 <div id="msg">Restart your console</div>
@@ -44,6 +52,29 @@
   } else {
     import("./jb.js?v=1404aio&_t=" + Date.now());
   }
+</script>
+<script>
+(function () {
+  var save = document.getElementById("save");
+  if (save) save.addEventListener("click", function () {
+    var o = document.getElementById("out");
+    var t = o ? o.textContent : "";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([t + "\n"], { type: "text/plain" }));
+    a.download = "glycerin-1404-" + Date.now() + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+  var fresh = document.getElementById("fresh");
+  if (fresh) fresh.addEventListener("click", function () {
+    var p = new URLSearchParams(location.search);
+    p.set("fresh", "1");
+    p.set("log", "1");
+    if (!p.get("afterglow")) p.set("afterglow", "glycerin");
+    location.href = location.pathname + "?" + p.toString();
+  });
+})();
 </script>
 </body>
 </html>

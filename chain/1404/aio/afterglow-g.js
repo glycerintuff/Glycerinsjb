@@ -931,11 +931,12 @@ async function attempt(ctx, opts) {
     return false;
   }
   
-  const henBin = is1404 ? "hen1404.bin" : "hen1402_184.bin";
+  let henBin = is1404 ? "hen1404.bin" : "hen1402_184.bin";
   let preflightHen = await fetchBytes(henBin, "preflight");
-  if (is1404 && (!preflightHen || !preflightHen.length)) {
-    say("[preflight] hen1404.bin not found, falling back to hen1402_184.bin on 14.04 hw");
+  if (is1404 && (!preflightHen || !preflightHen.length || preflightHen[0] !== 0xE9)) {
+    say("[preflight] hen1404.bin missing or not a raw E9 payload, falling back to hen1402_184.bin on 14.04 hw");
     preflightHen = await fetchBytes("hen1402_184.bin", "preflight");
+    if (preflightHen && preflightHen.length) henBin = "hen1402_184.bin";
   }
   if (!preflightHen || !preflightHen.length) {
     say("[preflight] HEN bin missing (tried " + henBin + "); no kernel operations performed");
@@ -947,15 +948,19 @@ async function attempt(ctx, opts) {
   }
   if (preflightHen[0] !== 0xE9) {
     say("[preflight] HEN bin does not start with jmp (0xE9); not a raw payload, refusing");
+    say("DIAG HEN PAYLOAD: FAIL first=0x" + preflightHen[0].toString(16) + " file=" + henBin);
     return false;
   }
   say("[preflight] HEN bin OK (" + preflightHen.length + " bytes, " + henBin + ")");
+  say("DIAG HEN PAYLOAD: OK " + preflightHen.length + " bytes file=" + henBin);
 
   const missing = seedStubs();
   if (missing.length) {
     say("  no libkernel stub for syscall " + missing.join(",") + " -- stopping here");
+    say("DIAG SYSCALL STUBS: FAIL missing=" + missing.join(","));
     return false;
   }
+  say("DIAG SYSCALL STUBS: OK all required stubs present");
 
   const pin = pinCore();
   if (!pin.ok) {
@@ -1009,6 +1014,7 @@ async function attempt(ctx, opts) {
     say("[preflight] dipsw clone=" + (cloneOk ? "ok" : ("REFUSED errno=" + host().errno()))
         + " rdwr=" + (cloneFd0 < 0 && cloneFd1 >= 0 ? "needed" : "not-needed")
         + " multi-open=" + multiCount + "/4");
+    say("DIAG DIPSW: " + (cloneOk ? "OK clone ready" : "FAIL errno=" + host().errno()));
     if (!cloneOk) {
       say("[preflight] /dev/dipsw refused -- running device probe to find alternative UAF source");
       
@@ -1063,6 +1069,7 @@ async function attempt(ctx, opts) {
   let kbase = STATE.base;
   if (kbase) {
     say("[1] base " + text(kbase) + ", carried over from this boot");
+    say("DIAG KERNEL BASE: OK " + text(kbase) + " (carried)");
   } else {
     const win = alloc(TUNE.window + 16);
     wipe(win, TUNE.window + 16);
@@ -1122,6 +1129,7 @@ async function attempt(ctx, opts) {
     say("[1] leak: queue=" + r + " sprays=" + shot.sprayed + " anchor="
         + (found ? text(found) : "missed")
         + ((found && voted && same(found, voted)) ? " (both readings agree)" : ""));
+    say("DIAG KERNEL BASE: " + (found ? "OK " + text(found) : "FAIL no base leak"));
     if (!found) {
       if (r === null && shot.sprayed === 0) {
         say("    no free apm unit left -- why: " + (shot.why || "unknown"));
@@ -1368,6 +1376,7 @@ async function attempt(ctx, opts) {
   say("[7] gate is live, thread " + text(thread));
 
   const failOut = function (why) {
+    say("DIAG KERNEL PATCH: FAIL " + why);
     say(why);
     try {
       const p0 = k.read_v(plus(thread, 0x08));
@@ -1402,6 +1411,7 @@ async function attempt(ctx, opts) {
   }
   say("[7b] kernel patch preflight PASS (" + (is1404 ? "14.04-verified" : "14.02") + "): " + originalSites
       + " original, " + alreadySites + " already matching; no heuristic offsets used");
+  say("DIAG KERNEL PATCH: PASS " + originalSites + " original, " + alreadySites + " already matching");
 
   if (!k.apply(kbase, PATCHES)) { return failOut("[8] the patch pass did not return"); }
   let done = 0, failed = null;
@@ -1498,6 +1508,7 @@ async function attempt(ctx, opts) {
     iface.payload = await loadPayload(payloadFile);
     if (is1404 && !iface.payload) {
       say("[p] hen1404.bin load failed, retrying with hen1402_184.bin on 14.04 hw");
+      say("DIAG HEN PAYLOAD: FAIL hen1404, retrying hen1402_184.bin");
       iface.payload = await loadPayload("hen1402_184.bin");
     }
   } catch (e) {
@@ -1506,9 +1517,11 @@ async function attempt(ctx, opts) {
   }
   if (!iface.payload) {
     say("[p] HEN thread failed to start; no success reported");
+    say("DIAG HEN THREAD: FAIL did not start");
     return false;
   }
   say("[p] HEN thread created; HEN initialization NOT verified");
+  say("DIAG HEN THREAD: STARTED (initialization NOT verified)");
   say("  Kernel patch readback: " + done + "/" + PATCHES.length + " (not semantic validation)");
   say("  THIS IS AN EXPERIMENTAL " + (is1404 ? "14.04" : "14.02") + " TEST, NOT CONFIRMED SUCCESS");
   return iface;
