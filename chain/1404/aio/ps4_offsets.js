@@ -657,7 +657,7 @@ PS4["14.04"] = Object.assign({}, PS4["14.02"], {
     "state=14.04-ADDED " +
     "webkit=libkernel-stubs-seeded-from-13.52-table (35/35; same RVAs confirmed identical across 11.50/12.00/13.00/13.50/13.52) " +
     "kernel=afterglow-1404 (data-offsets-DUMP-VERIFIED-2026-12-04 via yxbxO/ps4-14.04-kernel-dump@sha256:02a24fef, " +
-    "func-prologues-10/10-PASS hook-sites-8/8-PASS xfast_syscall-CONFIRMED .text-patches-CARRIED-from-14.02-UNVERIFIED) " +
+    "func-prologues-10/10-PASS hook-sites-8/8-PASS xfast_syscall-CONFIRMED .text-patches-byte-checked-against-kernel-14.04-dump) " +
     "payload=glycerin-hen1404.bin (native GoldHEN 14.04 build; no 14.02 fallback)",
 
   
