@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store, max-age=0">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N0va 14.04 lane</title>
+<style>
+html,body{margin:0;min-height:100%;background:#0b0b0c;color:#d8dee9;font:16px/1.5 Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:22px}
+h1{color:#f0e6c8;font-size:26px;letter-spacing:.08em;text-transform:uppercase}
+p{color:#aeb8c6}
+a{display:block;margin:10px 0;padding:13px 15px;border:2px solid #3b4756;border-radius:7px;background:#151a22;color:#cfe3ff;text-decoration:none;font-weight:700}
+a.hot{border-color:#5e81ac;background:#223146}
+a.warn{border-color:#8a6a10;background:#241d0c;color:#f0c850}
+small{color:#6d7788}
+code{color:#d4a017}
+</style>
+</head>
+<body><main>
+<h1>N0va 14.04 lane</h1>
+<p>proven userland R/W: slopkit <code>toString</code> capture, <code>core.js</code> hash C2E7..., <code>mem.js</code> write1/2/4/8, 15/15 gadget table, libkernel <code>_error</code> 0x1a0f0.</p>
+<p><b>kernel status: closed.</b> N0va's README records LAPSE in-flight delete ESRCH, Prolapse completed-delete ESRCH, UMTX SHM EINVAL, dce/kevent no hold, afterglow /dev/apm ENOENT, and the n0va AIO landing pad closed. do not expect a jailbreak from these links.</p>
+<a class="hot" href="jb.html?afterglow=kprobe&log=1">kprobe — read-only base probe (safe)</a>
+<a class="warn" href="jb.html?afterglow=n0va&log=1">n0va — AIO kernel landing pad (closed; can panic)</a>
+<a href="jb.html?afterglow=kfind&log=1">kfind — read-only scan</a>
+<p><small>source: N0va site/ps4/afterglow; afterglow/core.js is AGPL-3.0-or-later. log=1 keeps the page log visible.</small></p>
+</main></body></html>
