@@ -1187,6 +1187,8 @@ async function attempt(ctx, opts) {
 
   let kbase = STATE.base;
   if (kbase) {
+    STATE.anchor = "carried";
+    STATE.kbase = kbase;
     say("[1] base " + text(kbase) + ", carried over from this boot");
     say("DIAG KERNEL BASE: OK " + text(kbase) + " (carried)");
   } else {
@@ -1197,6 +1199,8 @@ async function attempt(ctx, opts) {
       c.gad("rcx"); c.num(14); c.gad("shr"); c.gad("shl");
       c.grab(win.at, TUNE.window);
     });
+    STATE.take.r = r;
+    STATE.take.why = shot.why;
 
     const at = function (off) { return qAt(win, off); };
 
@@ -1776,7 +1780,7 @@ function diagSummary() {
   const t = STATE.take || {};
   say("");
   say("================ DIAG SUMMARY ================");
-  say("build=29 module=freepipe28");
+  say("build=30 module=summary30");
   say("fw=" + (STATE.fw || "?") + " hen=" + (STATE.hen || "?"));
   say("stubs=" + (STATE.stubsOk ? "OK" : "FAIL")
       + " pin=" + (STATE.pin || "FAIL")
