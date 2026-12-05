@@ -1080,6 +1080,28 @@ let mainMf = null,
       return runPrepared(prepareRaw(words));
     }
     const sc = (num, ...a) => callAddr(stubAddr.get(num), a);
+    let synthPage = null;
+    function syscallSynth(num, a1, a2, a3, a4, a5, a6) {
+      if (!synthPage) {
+        const m = sc(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
+        if (m.i32 === -1) throw new Error("synth mmap failed errno=" + errno());
+        if (sc(SYS.mprotect, m.lo, m.hi, 0x1000, 7).i32 !== 0)
+          throw new Error("synth mprotect failed errno=" + errno());
+        synthPage = new int64(m.lo, m.hi);
+      }
+      const at = synthPage;
+      const b = [0x48, 0xc7, 0xc0, num & 0xff, (num >>> 8) & 0xff,
+        (num >>> 16) & 0xff, (num >>> 24) & 0xff, 0x49, 0x89, 0xca, 0x0f, 0x05, 0xc3];
+      for (let i = 0; i < b.length; i++) p.write1(at.add32(i), b[i]);
+      const args = [];
+      if (a1 !== undefined) args.push(a1);
+      if (a2 !== undefined) args.push(a2);
+      if (a3 !== undefined) args.push(a3);
+      if (a4 !== undefined) args.push(a4);
+      if (a5 !== undefined) args.push(a5);
+      if (a6 !== undefined) args.push(a6);
+      return callAddr(at, args);
+    }
     function errno() {
       const r = callAddr(errorFn, []);
       const a = new int64(r.lo, r.hi);
@@ -2706,7 +2728,8 @@ let mainMf = null,
 
         /* Prove the raw chain on a syscall whose answer we already know
            before pointing it at the linker numbers. */
-        const RAW = params.get("raw") !== "0";
+        const RAW = params.get("raw") === "1";
+        const CALL = RAW ? syscallRaw : syscallSynth;
         logK("synth skipped - donor raw only");
         let rawOk = false;
         if (!RAW) {
@@ -2718,7 +2741,7 @@ let mainMf = null,
           logK("raw call getpid via donor tail=" + qs(t0, t1) +
             " entry=" + rawEntry + "  (no result after this = renderer reload)");
           try {
-            const rp = syscallRaw(20).i32;
+            const rp = CALL(20).i32;
             rawOk = rp === pid;
             logK("DMAP RAWTEST getpid rv=" + rp + " raw=0x" +
               (rp >>> 0).toString(16) + " ok=0x" +
@@ -2726,7 +2749,7 @@ let mainMf = null,
             logK("raw getpid=" + rp + " stub=" + pid + " match=" + rawOk);
             diag("KLD14", rawOk, "raw getpid=" + rp + " stub=" + pid);
             try {
-              const mRaw = syscallRaw(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
+              const mRaw = CALL(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
               const mOk = sc(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
               logK("DMAP RAWTEST mmap6 rv=" + mRaw.i32 +
                 " raw=" + qs(mRaw.lo, mRaw.hi) +
@@ -2749,7 +2772,7 @@ let mainMf = null,
 
         let firstId = -1;
         try {
-          const r = syscallRaw(307, 0);
+          const r = CALL(307, 0);
           firstId = r.i32;
           let en = -1;
           if (firstId < 0) { try { en = errno(); } catch (eEn) {} }
@@ -2766,7 +2789,7 @@ let mainMf = null,
           stv.setUint32(0, version >>> 0, true);
           let rc = -999, en = -999;
           try {
-            const r = syscallRaw(308, fid, bufAddr(st));
+            const r = CALL(308, fid, bufAddr(st));
             rc = r.i32;
             if (rc < 0) { try { en = errno(); } catch (eStat) {} }
           } catch (eStat2) { rc = -997; }
@@ -2812,7 +2835,7 @@ let mainMf = null,
           seen[id] = 1;
           stat(id, "next");
           try {
-            const r = syscallRaw(307, id);
+            const r = CALL(307, id);
             id = r.i32;
           } catch (eWalk) { break; }
         }
@@ -2836,7 +2859,7 @@ let mainMf = null,
           sbdv.setUint32(20, np.hi >>> 0, true);
           let rc = -999, en = -999;
           try {
-            const r = syscallRaw(337, fid, 1, bufAddr(sb));
+            const r = CALL(337, fid, 1, bufAddr(sb));
             rc = r.i32;
             if (rc < 0) { try { en = errno(); } catch (eSymEn) {} }
           } catch (eSym) { rc = -997; }

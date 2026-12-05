@@ -63,6 +63,10 @@ The AIO lane emits `DIAG` lines for userland R/W, kernel base, syscall stubs,
 dipsw, HEN payload, kernel patch and HEN thread. The AIO page has `save log`;
 use it if the renderer dies before the terminal can be read.
 
+The `/dev/dipsw` preflight reports `multi-open=4/4`; the shooter's seed/spare
+holds are capped at 0/1 so they fit that limit. The current AIO failure is the
+base leak (`[1] leak: queue=null sprays=0`), not the hen payload.
+
 The `/chain/1404/glycerin/` lane is the 14.04 userland lane: proven WebKit R/W
 (`mem.js` read/write1/2/4/8), 15/15 gadgets, an AIO landing pad and the AIO14
 probe. The AIO landing is still closed on 14.04 — `afterglow=glycerin` opens
@@ -70,10 +74,11 @@ probe. The AIO landing is still closed on 14.04 — `afterglow=glycerin` opens
 landing pad can panic; the AIO14 probe (`afterglow=aio14`) is read-only.
 
 `/chain/1404/glycerin/kld.html` runs the KLD14 read-only linker probe
-(`afterglow=kldprobe`). The raw donor is on by default and runs a
-`DMAP RAWTEST` getpid/mmap6 proof before the linker calls; `safe` (`raw=0`)
-skips it. The DMAP build returns getpid=0x42/66 and matching mmap6 pointers.
-`save log` dumps the terminal, `clear guard` resets a restored tab.
+(`afterglow=kldprobe`). It now builds an RWX synth stub
+(`48 c7 c0 <nr>; 49 89 ca; 0f 05; c3`) for kldnext/kldstat/kldsym and runs the
+DMAP getpid/mmap6 check through it. `raw` (`raw=1`) uses the old donor tail for
+comparison; `safe` (`raw=0`) is the synth path. `save log` dumps the terminal,
+`clear guard` resets a restored tab.
 
 The b10 dce stage remains at `/chain/1404/` as legacy. It opened `/dev/dce`,
 `kqueue()` and swept filter ids `-47..-11`; it stopped at `FILTERS-LIVE` or a
