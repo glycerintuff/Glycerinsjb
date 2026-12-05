@@ -46,7 +46,7 @@
   var fwEl = document.getElementById('fw');
   var out = document.getElementById('out');
   var ua = navigator.userAgent || '';
-  var m = /PlayStation\s+4[\/ ](\d+)\.(\d+)/.exec(ua);
+  var m = /playstation\s*4[\/ ]?(\d+)\.(\d+)/i.exec(ua);
   var fw = m ? (+m[1]) * 100 + (+m[2]) : 0;
   var label = m ? m[1] + '.' + m[2] : 'unknown';
 
@@ -62,15 +62,13 @@
   line('ua   ' + ua);
   line('fw   ' + label);
 
-  if (fw !== 1404) {
-    stop('not 14.04', 'this host serves one stage: 14.04. the console reported ' + label + '.');
-    return;
-  }
-
+  /* No UA gate: the base URL is the only thing typed on console. The AIO
+     page enforces its own stage, and a wrong UA still lands on the 14.04
+     page instead of a dead end. */
   st.textContent = 'entering the stage';
-  fwEl.textContent = '14.04';
+  fwEl.textContent = fw === 1404 ? '14.04' : 'auto';
   line('go   chain/1404/aio/');
-  location.replace('chain/1404/aio/?v=aio&n=' + Date.now());
+  location.replace('chain/1404/aio/');
 })();
 </script>
 </body>
