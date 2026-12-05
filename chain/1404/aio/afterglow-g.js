@@ -938,6 +938,7 @@ async function attempt(ctx, opts) {
   STATE.ctx = ctx;
   opts = opts || {};
   STATE.retry = false;
+  const probeMode = !!(ctx.params && ctx.params.get("payload") === "probe");
   const ua = navigator.userAgent || "";
   const is1402 = /PlayStation\s+4[\/ ]14\.02(?![0-9])/i.test(ua);
   const is1404 = /PlayStation\s+4[\/ ]14\.04(?![0-9])/i.test(ua);
@@ -952,29 +953,45 @@ async function attempt(ctx, opts) {
     return false;
   }
   
-  const henBin = is1404 ? HEN1404 : "hen1402_184.bin";
-  const preflightHen = await fetchBytes(henBin, "preflight");
-  if (!preflightHen || !preflightHen.length) {
-    say("[preflight] HEN bin missing (" + henBin + "); no kernel operations performed");
-    say("DIAG HEN PAYLOAD: FAIL missing file=" + henBin);
-    return false;
+  if (probeMode) {
+    const probeBin = await fetchBytes("probe.bin", "preflight");
+    if (!probeBin || probeBin.length !== 24) {
+      say("[preflight] probe.bin missing or wrong size (" + (probeBin ? probeBin.length : "none") + ", expected 24); no kernel operations performed");
+      say("DIAG PROBE: FAIL preflight file=probe.bin");
+      return false;
+    }
+    if (probeBin[0] !== 0xE9) {
+      say("[preflight] probe.bin does not start with jmp (0xE9); not a raw payload, refusing");
+      say("DIAG PROBE: FAIL first=0x" + probeBin[0].toString(16) + " file=probe.bin");
+      return false;
+    }
+    say("[preflight] PROBE bin OK (24 bytes, probe.bin) — HEN preflight skipped");
+    say("DIAG PROBE: OK preflight 24 bytes file=probe.bin");
+  } else {
+    const henBin = is1404 ? HEN1404 : "hen1402_184.bin";
+    const preflightHen = await fetchBytes(henBin, "preflight");
+    if (!preflightHen || !preflightHen.length) {
+      say("[preflight] HEN bin missing (" + henBin + "); no kernel operations performed");
+      say("DIAG HEN PAYLOAD: FAIL missing file=" + henBin);
+      return false;
+    }
+    if (is1404 && preflightHen.length !== HEN1404_SIZE) {
+      say("[preflight] hen1404.bin wrong size " + preflightHen.length + " (expected " + HEN1404_SIZE + "); no kernel operations performed");
+      say("DIAG HEN PAYLOAD: FAIL size=" + preflightHen.length + " file=" + henBin);
+      return false;
+    }
+    if (!is1404 && preflightHen.length !== 764096) {
+      say("[preflight] hen1402_184.bin wrong size " + preflightHen.length + " (expected 764096); no kernel operations performed");
+      return false;
+    }
+    if (preflightHen[0] !== 0xE9) {
+      say("[preflight] HEN bin does not start with jmp (0xE9); not a raw payload, refusing");
+      say("DIAG HEN PAYLOAD: FAIL first=0x" + preflightHen[0].toString(16) + " file=" + henBin);
+      return false;
+    }
+    say("[preflight] HEN bin OK (" + preflightHen.length + " bytes, " + henBin + ", fw=" + (is1404 ? "14.04" : "14.02") + ")");
+    say("DIAG HEN PAYLOAD: OK " + preflightHen.length + " bytes file=" + henBin + " fw=" + (is1404 ? "14.04" : "14.02"));
   }
-  if (is1404 && preflightHen.length !== HEN1404_SIZE) {
-    say("[preflight] hen1404.bin wrong size " + preflightHen.length + " (expected " + HEN1404_SIZE + "); no kernel operations performed");
-    say("DIAG HEN PAYLOAD: FAIL size=" + preflightHen.length + " file=" + henBin);
-    return false;
-  }
-  if (!is1404 && preflightHen.length !== 764096) {
-    say("[preflight] hen1402_184.bin wrong size " + preflightHen.length + " (expected 764096); no kernel operations performed");
-    return false;
-  }
-  if (preflightHen[0] !== 0xE9) {
-    say("[preflight] HEN bin does not start with jmp (0xE9); not a raw payload, refusing");
-    say("DIAG HEN PAYLOAD: FAIL first=0x" + preflightHen[0].toString(16) + " file=" + henBin);
-    return false;
-  }
-  say("[preflight] HEN bin OK (" + preflightHen.length + " bytes, " + henBin + ", fw=" + (is1404 ? "14.04" : "14.02") + ")");
-  say("DIAG HEN PAYLOAD: OK " + preflightHen.length + " bytes file=" + henBin + " fw=" + (is1404 ? "14.04" : "14.02"));
 
   const missing = seedStubs();
   if (missing.length) {
@@ -1524,6 +1541,34 @@ async function attempt(ctx, opts) {
   
 
   
+  if (probeMode) {
+    const pb = alloc(0x80);
+    wipe(pb, 0x80);
+    say("[probe] loading probe.bin instead of HEN (no HEN payload this run)");
+    try {
+      iface.payload = await loadPayload("probe.bin", null, pb.at);
+    } catch (e) {
+      say("[probe] Error starting probe thread: " + (e && e.message));
+      iface.payload = false;
+    }
+    if (!iface.payload) {
+      say("[probe] probe thread failed to start");
+      say("DIAG PROBE: FAIL thread did not start");
+      return false;
+    }
+    for (let i = 0; i < 40 && rd4(pb.at) !== 0x50534234; i++) {
+      await new Promise(function (ok) { setTimeout(ok, 25); });
+    }
+    const magic = rd4(pb.at);
+    const mark = rd4(plus(pb.at, 4));
+    say("[probe] magic=0x" + (magic >>> 0).toString(16) + " mark=0x" + (mark >>> 0).toString(16));
+    const ok = magic === 0x50534234 && mark === 0x600D;
+    say("DIAG PROBE: " + (ok ? "PASS raw payload thread executed" : "FAIL no payload write"));
+    if (!ok) return false;
+    iface.payload = true;
+    return iface;
+  }
+
   const payloadFile = is1404 ? HEN1404 : "hen1402_184.bin";
   say("[p] Attempting ps4-hen raw payload (" + payloadFile + ") for fw " + (is1404 ? "14.04" : "14.02"));
   try {
@@ -1555,7 +1600,7 @@ async function fetchBytes(url, tag) {
   }
 }
 
-async function loadPayload(url, vorab) {
+async function loadPayload(url, vorab, arg) {
   const c = host();
   let blob = vorab || null;
   if (blob === null) {
@@ -1614,7 +1659,7 @@ async function loadPayload(url, vorab) {
   
   
   
-  say("[p] HEN payload (" + url + ") copied byte-for-byte; starting raw-payload thread");
+  say("[p] raw payload (" + url + ") copied byte-for-byte; starting raw-payload thread");
 
   const SLOT_1352 = 0x3cb9c00;
   const slot = (c.off && c.off.wk___imp_pthread_create !== undefined)
@@ -1635,7 +1680,7 @@ async function loadPayload(url, vorab) {
 
   const thr = alloc(8);
   thr.u8.fill(0);
-  const rc = c.callAddr(fn, [thr.at, 0, entry, 0]).i32;
+  const rc = c.callAddr(fn, [thr.at, 0, entry, arg || 0]).i32;
   const handle = qAt(thr, 0);
   const started = rc === 0 && (handle.hi >>> 0) > 0;
   say("[p] " + blob.length + " bytes at " + text(entry) + ", thread rc=" + rc

@@ -75,7 +75,7 @@ const SENT_HOME = (function () {
   return true;
 })();
 
-const PROBE_MODE = params.get("probe") === "1";
+const PROBE_MODE = params.get("probe") === "1" || params.get("payload") === "probe";
 const STOP_BEFORE_DOUBLE = params.get("stop") === "beforedouble";
 
 const VERBOSE = params.get("verbose") === "1";
@@ -997,7 +997,7 @@ let allDone = false,
     if (params.get("afterglow")) {
       
       try {
-        const ag = await import("./afterglow-g.js?v=hen184-1404b");
+        const ag = await import("./afterglow-g.js?v=probe19");
         
         const agCtx = {
           p: p, callAddr: callAddr, bufAddr: bufAddr, errno: errno,

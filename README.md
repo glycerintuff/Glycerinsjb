@@ -45,6 +45,8 @@ console.
 | `chain/1404/aio/patchset.bin` | the 14.04 patch blob used by the AIO chain. |
 | `chain/1404/aio/hen1404.bin` | native 14.04 payload (293,532 B), packed from `build/_pl/kpayload.elf`; starts `E9`. |
 | `chain/1404/aio/hen1404.json` | build manifest: firmware, source hashes, image hash. |
+| `chain/1404/aio/probe.bin` | 24-byte raw E9 probe used by `payload=probe`; no syscalls, no HEN. |
+| `chain/1404/aio/probe.json` | probe manifest: size, sha256, result magic. |
 | `chain/1404/aio/hen1402_184.bin` | 14.02 payload (764,096 B), only used for an actual 14.02 user agent. |
 | `chain/1404/glycerin/goldhen.bin` | Glycerin lane payload. `glycerin.bin` is the 641 B AIO landing pad. |
 | `payload.json` / `payload.bin` | legacy b10 payload metadata and container. |
@@ -65,6 +67,14 @@ only selected for an actual 14.02 user agent.
 The AIO lane emits `DIAG` lines for userland R/W, kernel base, syscall stubs,
 dipsw, HEN payload, kernel patch and HEN thread. The AIO page has `save log`;
 use it if the renderer dies before the terminal can be read.
+
+The AIO page has a `probe` link, and
+`jb.html?afterglow=run&log=1&payload=probe` skips the HEN preflight and loads
+`probe.bin` through the same raw-payload path after the kernel stage. The
+24-byte probe is raw E9, not ELF; the loader only starts raw E9 blobs. It writes
+`0x50534234` at `[arg]` and `0x600D` at `[arg+4]`, then returns without a
+syscall. `DIAG PROBE: PASS` means the WebKit mapping and pthread entry actually
+executed; no HEN is loaded in that run.
 
 The `/dev/dipsw` preflight reports `multi-open=4/4`, but the shooter no longer
 opens dipsw units: it builds a `pipe2()` read/write pair and duplicates the
