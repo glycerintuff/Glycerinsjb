@@ -482,13 +482,14 @@ function shooter(gad) {
     const t1 = (typeof performance !== "undefined") ? performance.now() : Date.now();
     this.window = t1 - t0;
     this.batched = batch;
+    this.sprayed = socks.length;
+    /* Probe before the spare dups: the first spare would otherwise reuse the
+       closed doomed fd and make arm() look healthy again. */
+    const r = arm();
     for (let i = 0; i < TUNE.spare; i++) {
       const d = sc(S.dup, pipeR).i32;
       if (d >= 0) this.devs.push(d);
     }
-
-    this.sprayed = socks.length;
-    const r = arm();
     for (let i = 0; i < socks.length; i++) sc(S.close, socks[i]);
     say("    window " + this.window.toFixed(2) + " ms for " + socks.length
         + " setsockopt in " + (this.batched ? fertig.length : socks.length) + " entries");
