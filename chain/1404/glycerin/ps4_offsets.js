@@ -655,7 +655,7 @@ PS4["14.02"] = Object.assign({}, PS4["14.00"], {
     "state=14.02 " +
     "webkit=14.00-identical (ran on hardware, reached the leak) " +
     "kernel=afterglow (own kernel stage, 15 sites byte-verified) " +
-    "payload=nova1402.bin|goldhen.bin",
+    "payload=glycerin1402.bin|goldhen.bin",
   k_kl_lock: 0xe6c30,
 });
 
@@ -668,7 +668,7 @@ PS4["14.04"] = Object.assign({}, PS4["14.02"], {
     "webkit=14.00/14.02-identical (15/15 gadgets on hardware, PRIMITIVE-OK) " +
     "libkernel=__imp___error-aligned " +
     "kernel=afterglow (apm-UAF, own kernel stage) " +
-    "payload=n0va.bin|goldhen.bin",
+    "payload=glycerin.bin|goldhen.bin",
 });
 
 export function offsetsFor(uaString) {

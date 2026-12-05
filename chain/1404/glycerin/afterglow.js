@@ -363,7 +363,7 @@ function flushLog(force) {
   if (LOG_SENT >= LOGLINES.length && !force) return true;
   const upto = LOGLINES.length;
   try {
-    /* One synchronous seed line per entry. The N0va host exposes /api/seed
+    /* One synchronous seed line per entry. The glycerin host exposes /api/seed
        (max 8 KiB, fsynced) and already runs; posting a block to a new
        endpoint would need a host restart, and each line is small anyway. */
     for (let i = LOG_SENT; i < upto; i++) {
@@ -3305,19 +3305,19 @@ async function attempt(ctx, opts) {
 
   const asked = (ctx.params && ctx.params.get("payload"));
   /* The enabler patches kernel code at its own fixed RVAs, so it is per
-     firmware like everything else in this file. nova.bin is the 14.00 build;
-     14.02 gets nova1402.bin, the same enabler rebuilt against the 14.02
+     firmware like everything else in this file. glycerin.bin is the 14.00 build;
+     14.02 gets glycerin1402.bin, the same enabler rebuilt against the 14.02
      table. Anything named explicitly is passed through untouched -- the
-     landing page always says nova.bin, so the swap happens here, at the only
+     landing page always says glycerin.bin, so the swap happens here, at the only
      point that knows which firmware the leak confirmed. */
-  const want = (asked === "nova.bin" && FW_KEY === "14.04") ? "n0va.bin"
-             : (asked === "nova.bin" && FW_KEY === "14.02") ? "nova1402.bin"
+  const want = (asked === "glycerin.bin" && FW_KEY === "14.04") ? "glycerin.bin"
+             : (asked === "glycerin.bin" && FW_KEY === "14.02") ? "glycerin1402.bin"
              : asked;
   const mode = (ctx.params && ctx.params.get("mode")) || "";
   if (want !== "") {
     iface.payload = (mode === "goldhen")
       ? await loadEnabler(want || "goldhen.bin", k, kbase, hostFree)
-      : await loadPayload(want || "nova.bin");
+      : await loadPayload(want || "glycerin.bin");
   }
   say("done -- jailbroken, rwx open, syscall 11 is a kexec gate"
       + (iface.payload ? ", enabler running" : ""));
