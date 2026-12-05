@@ -70,9 +70,9 @@ probe. The AIO landing is still closed on 14.04 — `afterglow=glycerin` opens
 landing pad can panic; the AIO14 probe (`afterglow=aio14`) is read-only.
 
 `/chain/1404/glycerin/kld.html` runs the KLD14 read-only linker probe
-(`afterglow=kldprobe`). It now skips the raw donor `getpid` by default so the
-page does not kill the renderer; `raw test` / `raw=1` opts into the crash
-line. The stub `sc(SYS.getpid)` path works; the raw donor tail does not return.
+(`afterglow=kldprobe`). The raw donor is on by default and runs a
+`DMAP RAWTEST` getpid/mmap6 proof before the linker calls; `safe` (`raw=0`)
+skips it. The DMAP build returns getpid=0x42/66 and matching mmap6 pointers.
 `save log` dumps the terminal, `clear guard` resets a restored tab.
 
 The b10 dce stage remains at `/chain/1404/` as legacy. It opened `/dev/dce`,

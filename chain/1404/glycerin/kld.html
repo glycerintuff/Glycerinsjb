@@ -39,14 +39,14 @@
 <div id="brand"><b>Glycerin KLD14</b> · 14.04
   <button id="save" class="mini">save log</button>
   <button id="fresh" class="mini">clear guard</button>
-  <a class="mini" href="kld.html?afterglow=kldprobe&raw=1&log=1">raw test</a>
+  <a class="mini" href="kld.html?afterglow=kldprobe&raw=0&log=1">safe</a>
   <a class="mini" href="index.html">aio</a>
 </div>
 <div id="ramBox">RAM: checking...</div>
 <div id="spin"></div>
 <div id="msg">Restart your console</div>
 <div id="wrap"><div id="state"></div><pre id="out"></pre></div>
-<div id="foot">KLD14 read-only linker probe · kldnext/kldstat/kldsym · no kernel writes · raw donor skipped by default; raw test opts in</div>
+<div id="foot">KLD14 read-only linker probe · kldnext/kldstat/kldsym · no kernel writes · raw donor on (DMAP RAWTEST getpid/mmap6); safe opts out</div>
 <script type="module">
   if (!new URLSearchParams(location.search).get("afterglow")) {
     location.replace("kld.html?afterglow=kldprobe&log=1&_t=" + Date.now());

@@ -2706,12 +2706,12 @@ let mainMf = null,
 
         /* Prove the raw chain on a syscall whose answer we already know
            before pointing it at the linker numbers. */
-        const RAW = params.get("raw") === "1";
+        const RAW = params.get("raw") !== "0";
         logK("synth skipped - donor raw only");
         let rawOk = false;
         if (!RAW) {
-          logK("raw donor getpid SKIPPED - safe default; append raw=1 to test the donor tail");
-          diag("KLD14", false, "raw donor skipped (safe default); raw=1 reproduces the renderer reload");
+          logK("raw donor getpid SKIPPED - raw=0 safe path; add raw=1 to force");
+          diag("KLD14", false, "raw donor skipped (raw=0 safe path)");
         } else {
           const rawEntry = donor.add32(7);
           logK("raw donor fallback - success-only calls");
@@ -2720,8 +2720,22 @@ let mainMf = null,
           try {
             const rp = syscallRaw(20).i32;
             rawOk = rp === pid;
+            logK("DMAP RAWTEST getpid rv=" + rp + " raw=0x" +
+              (rp >>> 0).toString(16) + " ok=0x" +
+              (pid >>> 0).toString(16) + " stub=" + pid);
             logK("raw getpid=" + rp + " stub=" + pid + " match=" + rawOk);
             diag("KLD14", rawOk, "raw getpid=" + rp + " stub=" + pid);
+            try {
+              const mRaw = syscallRaw(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
+              const mOk = sc(SYS.mmap, 0, 0x1000, 3, 0x1002, -1, 0);
+              logK("DMAP RAWTEST mmap6 rv=" + mRaw.i32 +
+                " raw=" + qs(mRaw.lo, mRaw.hi) +
+                " ok=" + qs(mOk.lo, mOk.hi));
+              try { if (mRaw.i32 !== -1) sc(SYS.munmap, mRaw.lo, mRaw.hi, 0x1000); } catch (eMu) {}
+              try { if (mOk.i32 !== -1) sc(SYS.munmap, mOk.lo, mOk.hi, 0x1000); } catch (eMu2) {}
+            } catch (eMmap) {
+              logK("DMAP RAWTEST mmap6 threw " + ((eMmap && eMmap.message) || eMmap));
+            }
           } catch (eRaw) {
             const rawWhy = (eRaw && eRaw.message) || eRaw;
             logK("KLD14-FAIL raw getpid threw " + rawWhy);
