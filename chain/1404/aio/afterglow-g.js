@@ -1243,6 +1243,21 @@ async function attempt(ctx, opts) {
           + " -- stopping here");
       return false;
     }
+    let leakNz = 0, leakHead = [];
+    for (let lo = 0; lo <= TUNE.window - 8; lo += 8) {
+      const aa = at(lo);
+      if (aa.low !== 0 || aa.hi !== 0) {
+        leakNz++;
+        if (leakHead.length < 8) leakHead.push("+" + lo.toString(16) + ":" + text(aa));
+      }
+    }
+    STATE.leak = {
+      anchor: "0x" + K.anchor.toString(16),
+      found: found ? text(found) : null,
+      voted: voted ? text(voted) : null,
+      nz: leakNz,
+      head: leakHead.join(" ") || "(empty)",
+    };
     found = found || voted;
     if (found && ((found.low - K.anchor) >>> 0) % 0x4000 !== 0) {
       const rem = ((found.low - K.anchor) >>> 0) % 0x4000;
@@ -1783,7 +1798,7 @@ function diagSummary() {
   const t = STATE.take || {};
   say("");
   say("================ DIAG SUMMARY ================");
-  say("build=31 module=summary31");
+  say("build=32 module=summary32");
   say("fw=" + (STATE.fw || "?") + " hen=" + (STATE.hen || "?"));
   say("stubs=" + (STATE.stubsOk ? "OK" : "FAIL")
       + " pin=" + (STATE.pin || "FAIL")
@@ -1800,6 +1815,13 @@ function diagSummary() {
       + " batch=" + (t.batched == null ? "?" : t.batched));
   say("anchor=" + (STATE.anchor || "missed")
       + " base=" + (STATE.kbase ? text(STATE.kbase) : "none"));
+  say("leak=" + (STATE.leak
+      ? ("anchor=" + STATE.leak.anchor
+         + " found=" + (STATE.leak.found || "none")
+         + " voted=" + (STATE.leak.voted || "none")
+         + " nz=" + STATE.leak.nz
+         + " head=" + STATE.leak.head)
+      : "?"));
   say("units=" + Object.keys(STATE.units || {}).length
       + " clones=" + (STATE.clones || 0)
       + " batch=" + (STATE.batch == null ? "?" : STATE.batch)
