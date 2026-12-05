@@ -415,8 +415,10 @@ function shooter(gad) {
 
     const body = alloc(TUNE.object);
     wipe(body, TUNE.object);
-    /* 104 bytes is 13 x 8, so ip6r_len must be 12 for IPV6_RTHDR. */
+    /* 104 bytes is 13 x 8, so ip6r_len=12 and a type-0 header needs
+       ip6r_segleft = len / 2 = 6. segleft=0 gets EINVAL. */
     body.u8[1] = 12;
+    body.u8[3] = 6;
 
     const spares = [];
     for (let i = 0; i < TUNE.spare; i++) {
@@ -951,6 +953,7 @@ export function probeAfterglow(ctx) {
   if (socks.length) {
     const body = alloc(TUNE.object); body.u8.fill(0);
     body.u8[1] = 12;
+    body.u8[3] = 6;
     const req = alloc(40);
     req.dv.setUint32(0, 1, true);
     pokeAt(req, 8, alloc(16).at);
@@ -1780,7 +1783,7 @@ function diagSummary() {
   const t = STATE.take || {};
   say("");
   say("================ DIAG SUMMARY ================");
-  say("build=30 module=summary30");
+  say("build=31 module=summary31");
   say("fw=" + (STATE.fw || "?") + " hen=" + (STATE.hen || "?"));
   say("stubs=" + (STATE.stubsOk ? "OK" : "FAIL")
       + " pin=" + (STATE.pin || "FAIL")
