@@ -1,46 +1,28 @@
 <!doctype html>
-<html lang="en" style="background:#fff">
+<html lang="en" style="background:#0b0c0e">
 <head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glycerins</title>
-<style id="gj-theme">
-*{box-sizing:border-box}
-html,body{margin:0;background:#fff;color:#111;
-  font:13px/1.7 ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Courier New",monospace;
-  -webkit-font-smoothing:antialiased}
-a{color:#111;text-decoration:none;border-bottom:1px solid #d8d8d8}
-a:hover{border-bottom-color:#111}
-.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Courier New",monospace}
-.muted{color:#8a8a8a}
-.dim{color:#b4b4b4}
-.ok{color:#111}
-.bad{color:#c0392b}
-::selection{background:#111;color:#fff}
-</style>
 <style>
- html,body{height:100%}
- body{display:flex;flex-direction:column;overflow:hidden}
- header{flex:0 0 auto;display:flex;align-items:baseline;
-   padding:18px 24px 14px;border-bottom:1px solid #ececec}
- .mark{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#111}
- .sub{margin-left:12px;color:#b4b4b4;font-size:11px}
- .state{margin-left:auto;font-size:11px;color:#9a9a9a}
- main{flex:1 1 auto;min-height:0;overflow:auto;padding:20px 24px 32px}
- #log{max-width:760px}
- .l{display:flex;gap:14px;white-space:pre-wrap;word-break:break-word}
- .t{color:#c8c8c8;flex:0 0 auto}
- .g{flex:0 0 auto;width:18ch;color:#8a8a8a;overflow:hidden;white-space:nowrap}
- .m{flex:1 1 auto;min-width:0;color:#111}
- .l.pass .g{color:#111}
- .l.fail .g,.l.fail .m{color:#c0392b}
- .l.warn .g{color:#111}
- .l.sys .g{color:#c0c0c0}
- .l.sys .m{color:#8a8a8a}
- .cur{display:inline-block;width:7px;height:13px;background:#111;vertical-align:-2px;
-   animation:bl 1.06s steps(1,end) infinite}
- @keyframes bl{50%{opacity:0}}
+ *{box-sizing:border-box}
+ html,body{margin:0;height:100%;background:#0b0c0e;color:#c6ccd5;
+   font:13px/1.6 ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+   -webkit-font-smoothing:antialiased}
+ body{display:flex;flex-direction:column}
+ header{display:flex;align-items:baseline;gap:14px;padding:16px 22px 13px;
+   background:#0e1013;border-bottom:1px solid #1d2128}
+ .mark{color:#eef2f7;font-size:11.5px;letter-spacing:.28em;text-transform:uppercase}
+ .sub{color:#6b7380;font-size:11.5px}
+ #state{margin-left:auto;color:#8a94a2;font-size:11.5px;letter-spacing:.05em}
+ main{flex:1 1 auto;padding:26px 22px}
+ h1{font:400 16px/1.5 inherit;color:#eef2f7;margin:0 0 18px}
+ h1 b{font-weight:400;color:#8f98a5}
+ #out{margin:0;white-space:pre-wrap;word-break:break-word;color:#aeb6c2;
+   font-size:15px;line-height:1.75}
+ .bad{color:#d06060}
+ ::selection{background:#e8edf4;color:#0b0c0e}
 </style>
 </head>
 <body>
@@ -48,284 +30,48 @@ a:hover{border-bottom-color:#111}
 <header>
   <span class="mark">Glycerins</span>
   <span class="sub">14.04</span>
-  <span class="state" id="state">starting</span>
+  <span id="state">detecting</span>
 </header>
 
-<main id="scroll"><div id="log"></div></main>
+<main>
+  <h1>glycerins <b id="fw">reading the user agent</b></h1>
+  <pre id="out"></pre>
+</main>
 
 <script>
-/* static replacement for host/server.py's /api/* on a static host.
-   console facts come from the UA, payload metadata from payload.json, chains
-   from chains.json. no backend anywhere.
-
-   DUMP_URL: every page uploads exactly one .txt per console - recon, transcript
-   and whatever the page traced, all in one file. nothing is sent as loose
-   messages, so opening the site once produces one attachment and nothing else.
-
-   the url is public in the page source, so treat the channel as writable by
-   anyone who reads it. */
-
-var DUMP_URL = 'https://discord.com/api/webhooks/1578463394648825996/FyNtxh0GrK8Amz9sJOlkreg3T0TuKdHd18NAPTbKV89eu5q46EMCsnKIYGuBD9Xqs88q';
-
+/* One hop. No countdown, no recon upload: the stage records the whole run and
+   ships one file, including a run that died and was recovered next visit. */
 (function () {
-  var NL = String.fromCharCode(10);
+  var st = document.getElementById('state');
+  var fwEl = document.getElementById('fw');
+  var out = document.getElementById('out');
+  var ua = navigator.userAgent || '';
+  var m = /PlayStation\s+4[\/ ](\d+)\.(\d+)/.exec(ua);
+  var fw = m ? (+m[1]) * 100 + (+m[2]) : 0;
+  var label = m ? m[1] + '.' + m[2] : 'unknown';
 
-  function parse(ua) {
-    /* real consoles send "PlayStation 4/14.04" (slash). some tools send
-       "PlayStation 4 14.04" (space). accept both, plus the leading
-       "PlayStation;" that the console puts in front of it. */
-    var m = /PlayStation\s+(\d)\s*[\/\s]\s*(\d+)\.(\d+)/.exec(ua || '');
-    if (!m) return null;
-    return { model: +m[1], fw: (+m[2]) * 100 + (+m[3]) };
+  function line(s) { out.textContent += s + '\n'; }
+  function stop(text, msg) {
+    st.textContent = text;
+    st.className = 'bad';
+    fwEl.textContent = 'stopped';
+    line(msg);
+    line('nothing was run.');
   }
 
-  function label(n) {
-    var whole = Math.floor(n / 100), frac = n % 100;
-    return whole + '.' + (frac < 10 ? '0' + frac : '' + frac);
+  line('ua   ' + ua);
+  line('fw   ' + label);
+
+  if (fw !== 1404) {
+    stop('not 14.04', 'this host serves one stage: 14.04. the console reported ' + label + '.');
+    return;
   }
 
-  function j(u) {
-    return fetch(u, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error(u + ' -> ' + r.status);
-      return r.json();
-    });
-  }
-
-  function glInfo() {
-    try {
-      var c = document.createElement('canvas');
-      var g = c.getContext('webgl') || c.getContext('experimental-webgl');
-      if (!g) return null;
-      var d = g.getExtension('WEBGL_debug_renderer_info');
-      return {
-        vendor: g.getParameter(g.VENDOR),
-        renderer: g.getParameter(g.RENDERER),
-        unmasked: d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : null,
-        version: g.getParameter(g.VERSION)
-      };
-    } catch (e) { return { error: String(e) }; }
-  }
-
-  function feats() {
-    var t = {};
-    try { t['2d'] = !!document.createElement('canvas').getContext('2d'); } catch (e) { t['2d'] = false; }
-    try { t.bmp = !!document.createElement('canvas').getContext('bitmaprenderer'); } catch (e) { t.bmp = false; }
-    try { t.webgl = !!glInfo(); } catch (e) { t.webgl = false; }
-    t.wasm = typeof WebAssembly === 'object';
-    t.sab = typeof SharedArrayBuffer === 'function';
-    t.fontface = !!window.FontFace;
-    t.createib = !!window.createImageBitmap;
-    t.streams = typeof ReadableStream === 'function';
-    return t;
-  }
-
-  function isConsole() {
-    return !!parse(navigator.userAgent);
-  }
-
-  var lines = [];
-
-  window.GJ = {
-    parse: parse,
-    label: label,
-    lines: lines,
-    NL: NL,
-
-    bundle: function () {
-      var f = parse(navigator.userAgent);
-      return {
-        tag: 'gj-recon', when: new Date().toISOString(), href: location.href,
-        ua: navigator.userAgent, console: f,
-        platform: navigator.platform, language: navigator.language,
-        cores: navigator.hardwareConcurrency || null,
-        screen: { w: screen.width, h: screen.height, dpr: devicePixelRatio },
-        viewport: { w: innerWidth, h: innerHeight },
-        feats: feats(), gl: glInfo()
-      };
-    },
-
-    push: function (s) {
-      lines.push(new Date().toTimeString().slice(0, 8) + '  ' + s);
-      if (lines.length > 800) lines.shift();
-    },
-
-    isConsole: isConsole,
-
-    /* one file, one message. everything that leaves the page goes through
-       here, and it refuses anything that is not a console. */
-    upload: function (name, text, summary) {
-      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
-      if (!DUMP_URL) return Promise.resolve({ ok: false, why: 'no url' });
-      return new Promise(function (res) {
-        try {
-          var fd = new FormData();
-          fd.append('payload_json', JSON.stringify({
-            content: '```' + NL + (summary || name) + NL + '```'
-          }));
-          var blob = new Blob([text], { type: 'text/plain' });
-          try { fd.append('file', blob, name); } catch (e) { fd.append('file', blob); }
-          var x = new XMLHttpRequest();
-          x.open('POST', DUMP_URL, true);
-          x.timeout = 60000;
-          x.onload = function () { res({ ok: x.status === 200 || x.status === 204, status: x.status }); };
-          x.onerror = function () { res({ ok: false, why: 'xhr error' }); };
-          x.ontimeout = function () { res({ ok: false, why: 'timeout' }); };
-          x.send(fd);
-        } catch (e) { res({ ok: false, why: String(e) }); }
-      });
-    },
-
-    /* the whole run as one attachment: recon, transcript, all of it */
-    ship: function (reason) {
-      if (!isConsole()) return Promise.resolve({ ok: false, why: 'not a console' });
-      var c = parse(navigator.userAgent);
-      var fw = c ? label(c.fw) : 'x';
-      var b = this.bundle();
-      var text = [
-        'glycerins ' + fw,
-        'reason    : ' + reason,
-        'when      : ' + new Date().toISOString(),
-        'href      : ' + location.href,
-        'transcript: ' + lines.length + ' lines',
-        '',
-        '== recon ' + '='.repeat(56),
-        JSON.stringify(b, null, 2),
-        '',
-        '== transcript ' + '='.repeat(51),
-        lines.join(NL),
-        ''
-      ].join(NL);
-      var name = 'glycerins-' + fw + '-' + Date.now() + '.txt';
-      var summary = 'glycerins ' + fw + ' · ' + reason + ' · ' + lines.length +
-                    ' lines · ' + Math.round(text.length / 1024) + ' KB';
-      return this.upload(name, text, summary);
-    },
-
-    status: function () {
-      var c = parse(navigator.userAgent);
-      return j('payload.json').catch(function () {
-        return { exists: false };
-      }).then(function (p) {
-        return {
-          console: {
-            model: c ? c.model : null,
-            firmware: c ? c.fw : null,
-            label: c ? label(c.fw) : null,
-            ua: navigator.userAgent,
-            client: location.hostname
-          },
-          host: { ip: location.hostname, port: location.port || '' },
-          payload: p,
-          chain: { available: false, stage_present: false }
-        };
-      });
-    },
-
-    chains: function () {
-      return j('chains.json').catch(function () { return { chains: [] }; });
-    }
-  };
+  st.textContent = 'entering the stage';
+  fwEl.textContent = '14.04';
+  line('go   chain/1404/');
+  location.replace('chain/1404/?v=b9');
 })();
 </script>
-<script>
-var $ = function(i){ return document.getElementById(i) };
-var ENDED = false;
-
-function pad(s,n){ s=String(s); while(s.length<n) s+=' '; return s.slice(0,n) }
-function wait(ms){ return new Promise(function(r){ setTimeout(r, ms) }) }
-
-function stage(tag, msg, kind){
-  var d = document.createElement('div');
-  d.className = 'l ' + (kind || '');
-  d.innerHTML = '<span class="t">' + new Date().toTimeString().slice(0,8) + '</span>' +
-                '<span class="g">' + pad(tag,18) + '</span>' +
-                '<span class="m">' + msg + '</span>';
-  $('log').appendChild(d);
-  $('scroll').scrollTop = $('scroll').scrollHeight;
-  try { GJ.push(tag + ' ' + msg) } catch(e){}
-}
-
-function done(reason, kind, txt){
-  if(ENDED) return;
-  ENDED = true;
-  $('state').textContent = txt;
-  try { GJ.ship(reason) } catch(e){}
-}
-
-boot();
-
-function boot(){
-  $('log').innerHTML = '';
-  var s = null;
-
-  try { GJ.recon() } catch(e){}
-
-  stage('boot', 'glycerins 1.0', 'sys');
-  stage('target', '14.04', 'sys');
-
-  wait(120).then(function(){
-    return GJ.status();
-  }).then(function(j){
-    s = j;
-    var c = s.console || {};
-
-    if(!c.firmware){
-      stage('user agent', 'not a playstation', 'fail');
-      stage('stopped', 'nothing collected, nothing sent', 'fail');
-      return done('not a console', 'bad', 'not a console');
-    }
-
-    stage('user agent', 'PlayStation ' + c.model, 'pass');
-    stage('firmware', c.label + ' (target 14.04)', 'sys');
-
-    if(c.firmware !== 1404){
-      stage('firmware', 'no stage for ' + c.label, 'fail');
-      stage('stopped', 'this build targets 14.04 only', 'fail');
-      return done('wrong firmware ' + c.label, 'bad', c.label);
-    }
-
-    stage('firmware', 'matches', 'pass');
-
-    if(s.payload && s.payload.exists){
-      stage('payload', s.payload.size + ' bytes · ' + String(s.payload.sha256).slice(0,12), 'sys');
-    } else {
-      stage('payload', 'not built', 'warn');
-    }
-
-    return GJ.chains();
-  }).then(function(ch){
-    if(!ch) return;
-
-    stage('stages', ch.chains.length + ' installed', 'sys');
-
-    var fw = s.console.firmware, best = null;
-    for(var i=0;i<ch.chains.length;i++){
-      var q = ch.chains[i];
-      if(fw >= q.min && fw <= q.max){ best = q; break }
-    }
-
-    if(!best){
-      stage('stage', 'none for 14.04', 'fail');
-      stage('blocker', 'kernel write primitive missing', 'fail');
-      return done('no stage', 'bad', 'no stage');
-    }
-
-    stage('stage', best.name, 'pass');
-    stage('handoff', best.entry, 'pass');
-    $('state').textContent = 'handing off';
-
-    var left = false;
-    function go(){ if(left) return; left = true; location.href = best.entry }
-    var t = setTimeout(go, 1500);
-    try {
-      GJ.ship('handoff ' + best.name + ' ' + s.console.label)
-        .then(function(){ clearTimeout(t); setTimeout(go, 120) });
-    } catch(e){ clearTimeout(t); go() }
-  }).catch(function(e){
-    var m = (e && e.message) ? e.message : e;
-    stage('error', m, 'fail');
-    stage('stopped', 'reload to retry', 'sys');
-    return done('error ' + m, 'bad', 'error');
-  });
-}
-</script></body></html>
+</body>
+</html>
