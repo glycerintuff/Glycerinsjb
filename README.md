@@ -11,7 +11,7 @@ Live: https://glycerinsjb.pages.dev
 | path | what it does |
 | --- | --- |
 | `/` | installer. reads the user agent, refuses anything but 14.04, one `location.replace` into the stage. no countdown, no upload. |
-| `/chain/1404/?v=b9` | the 14.04 stage. loads + verifies the payload container, then WebKit r/w -> syscall bridge -> `/dev/dce` kqueue sweep. ships one file with the whole run. |
+| `/chain/1404/?v=b10` | the 14.04 stage. loads + verifies the payload container, then WebKit r/w -> syscall bridge -> `/dev/dce` kqueue sweep. ships one file with the whole run. |
 | `/chain/1404/?stop=payload` | payload check only: fetch `payload.bin`, verify entry byte, size word, zlib header and sha256, stop before any exploit. |
 | `/dump` | inventory. percentage counter, then one `.txt` of everything the browser admits to. |
 | `/status` | this console, the firmware matrix, the build. |
