@@ -11,7 +11,7 @@ Live: https://glycerinsjb.pages.dev
 | path | what it does |
 | --- | --- |
 | `/` | installer. reads the user agent, refuses anything but 14.04, one `location.replace` into the AIO lane. no countdown, no upload. |
-| `/chain/1404/aio/` | full 14.04 AIO. auto-runs `afterglow=run&log=1` in a plain terminal. `afterglow-g.js`, 14.04 offsets, `patchset.bin`; `hen1404.bin` is not in the reference, so it falls back to `hen1402_184.bin`. |
+| `/chain/1404/aio/` | full 14.04 AIO. auto-runs `afterglow=run&log=1` in a plain terminal. `afterglow-g.js`, 14.04 offsets, `patchset.bin`; `hen1404.bin` is the local native 14.04 build, no 14.02 fallback. |
 | `/chain/1404/aio/jb.html?afterglow=run&log=1...` | the running page. |
 | `/chain/1404/glycerin/` | Glycerin 14.04 userland lane. auto-runs the AIO (`afterglow=glycerin&log=1`) in the same plain terminal. the AIO landing pad is closed; `aio14`, `kprobe` and `kfind` remain reachable by query. |
 | `/chain/1404/glycerin/jb.html?afterglow=aio14&log=1` | AIO14 read-only probe. |
@@ -43,7 +43,9 @@ console.
 | `site.json` | `status` — build number, chain entry, payload sha. |
 | `chain/1404/aio/afterglow-g.js` | the 14.04 kernel stage. afterglow — well0nez; 14.04 port — iDntUseModz / PhantomHEN; AGPL-3.0-or-later. |
 | `chain/1404/aio/patchset.bin` | the 14.04 patch blob used by the AIO chain. |
-| `chain/1404/aio/hen1402_184.bin` | 14.02 fallback payload (764,096 B). `hen1404.bin` is absent from the reference, so the 14.04 path falls back to this. |
+| `chain/1404/aio/hen1404.bin` | native 14.04 payload (293,532 B), packed from `build/_pl/kpayload.elf`; starts `E9`. |
+| `chain/1404/aio/hen1404.json` | build manifest: firmware, source hashes, image hash. |
+| `chain/1404/aio/hen1402_184.bin` | 14.02 payload (764,096 B), only used for an actual 14.02 user agent. |
 | `chain/1404/glycerin/goldhen.bin` | Glycerin lane payload. `glycerin.bin` is the 641 B AIO landing pad. |
 | `payload.json` / `payload.bin` | legacy b10 payload metadata and container. |
 | `firmware.json` | per-firmware webkit addresses and kernel table availability. |
@@ -54,10 +56,11 @@ The installer enters the full AIO at `/chain/1404/aio/`. That is the
 14.04-testing afterglow-g chain: 14.04 kernel offsets, the patchset, and the
 `hen` payload slot. The reference reports WebKit UAF PASS, kernel read PASS and
 patch preflight 15/15, with the dipsw spray still in progress. The page logs the
-run; it does not claim a jailbreak. The 14.04 `hen1404.bin` is still missing;
-the preflight now falls back to `hen1402_184.bin` when `hen1404` is absent or
-does not start with `E9`, and logs `DIAG HEN PAYLOAD: OK ... file=
-hen1402_184.bin`. That fallback is a 14.02 payload, not a confirmed 14.04 HEN.
+run; it does not claim a jailbreak. `hen1404.bin` is now a local 14.04 GoldHEN
+build, packed from `build/_pl/kpayload.elf` (`0aaccf…`, 293,532 B, starts `E9`).
+The 14.04 preflight requires that exact size and refuses the run if the file is
+missing or different. There is no 14.02 fallback on 14.04; `hen1402_184.bin` is
+only selected for an actual 14.02 user agent.
 
 The AIO lane emits `DIAG` lines for userland R/W, kernel base, syscall stubs,
 dipsw, HEN payload, kernel patch and HEN thread. The AIO page has `save log`;

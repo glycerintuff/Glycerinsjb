@@ -1,0 +1,18 @@
+{
+ "firmware": "14.04",
+ "kind": "GoldHEN 2.4b18.9 packed payload (local build)",
+ "source_elf": "build/_pl/kpayload.elf",
+ "source_loader": "build/_pl/loader.bin",
+ "kpayload_sha256": "ae6dbfa46a909fbafdfd47c5bc50774994e532ce4f2ec775edd15abb1d1b1781",
+ "loader_sha256": "eaa68a5f74717e47cee3da8ffe0aed2de90a50a11dc63f4a71d0002e7a0bcab0",
+ "image_sha256": "0aaccf0b5c605cfd8ae346245ce52c02569bcc8aead9f68aced240bd1e2883ac",
+ "image_size": 293532,
+ "layout": {
+  "base": "0x926200000",
+  "blob_off": "0x6480",
+  "size_off": "0x47a90",
+  "stream_len": 267792,
+  "elf_len": 642888
+ },
+ "note": "Native 14.04 build. The 14.02 hen is not used on the 14.04 lane."
+}

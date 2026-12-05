@@ -57,6 +57,9 @@ const TUNE = {
 
 const PROBE_NODES = ["/dev/rng", "/dev/urandom", "/dev/random", "/dev/zero", "/dev/null"];
 
+const HEN1404 = "hen1404.bin";
+const HEN1404_SIZE = 293532;
+
 const BOOTSTRAP =
     "b9820000c00f3248c1e22089c04809c2488d8a40feffff0f20c04825fffffeff"
   + "0f22c0c781900400000000000066c781b5040000eb0066c781b9040000eb00c6"
@@ -931,15 +934,16 @@ async function attempt(ctx, opts) {
     return false;
   }
   
-  let henBin = is1404 ? "hen1404.bin" : "hen1402_184.bin";
-  let preflightHen = await fetchBytes(henBin, "preflight");
-  if (is1404 && (!preflightHen || !preflightHen.length || preflightHen[0] !== 0xE9)) {
-    say("[preflight] hen1404.bin missing or not a raw E9 payload, falling back to hen1402_184.bin on 14.04 hw");
-    preflightHen = await fetchBytes("hen1402_184.bin", "preflight");
-    if (preflightHen && preflightHen.length) henBin = "hen1402_184.bin";
-  }
+  const henBin = is1404 ? HEN1404 : "hen1402_184.bin";
+  const preflightHen = await fetchBytes(henBin, "preflight");
   if (!preflightHen || !preflightHen.length) {
-    say("[preflight] HEN bin missing (tried " + henBin + "); no kernel operations performed");
+    say("[preflight] HEN bin missing (" + henBin + "); no kernel operations performed");
+    say("DIAG HEN PAYLOAD: FAIL missing file=" + henBin);
+    return false;
+  }
+  if (is1404 && preflightHen.length !== HEN1404_SIZE) {
+    say("[preflight] hen1404.bin wrong size " + preflightHen.length + " (expected " + HEN1404_SIZE + "); no kernel operations performed");
+    say("DIAG HEN PAYLOAD: FAIL size=" + preflightHen.length + " file=" + henBin);
     return false;
   }
   if (!is1404 && preflightHen.length !== 764096) {
@@ -951,8 +955,8 @@ async function attempt(ctx, opts) {
     say("DIAG HEN PAYLOAD: FAIL first=0x" + preflightHen[0].toString(16) + " file=" + henBin);
     return false;
   }
-  say("[preflight] HEN bin OK (" + preflightHen.length + " bytes, " + henBin + ")");
-  say("DIAG HEN PAYLOAD: OK " + preflightHen.length + " bytes file=" + henBin);
+  say("[preflight] HEN bin OK (" + preflightHen.length + " bytes, " + henBin + ", fw=" + (is1404 ? "14.04" : "14.02") + ")");
+  say("DIAG HEN PAYLOAD: OK " + preflightHen.length + " bytes file=" + henBin + " fw=" + (is1404 ? "14.04" : "14.02"));
 
   const missing = seedStubs();
   if (missing.length) {
@@ -1502,15 +1506,10 @@ async function attempt(ctx, opts) {
   
 
   
-  const payloadFile = is1404 ? "hen1404.bin" : "hen1402_184.bin";
+  const payloadFile = is1404 ? HEN1404 : "hen1402_184.bin";
   say("[p] Attempting ps4-hen raw payload (" + payloadFile + ") for fw " + (is1404 ? "14.04" : "14.02"));
   try {
     iface.payload = await loadPayload(payloadFile);
-    if (is1404 && !iface.payload) {
-      say("[p] hen1404.bin load failed, retrying with hen1402_184.bin on 14.04 hw");
-      say("DIAG HEN PAYLOAD: FAIL hen1404, retrying hen1402_184.bin");
-      iface.payload = await loadPayload("hen1402_184.bin");
-    }
   } catch (e) {
     say("[p] Error starting HEN thread: " + (e && e.message));
     iface.payload = false;
@@ -1547,7 +1546,11 @@ async function loadPayload(url, vorab) {
   }
 
   if (!blob.length) { say("[p] " + url + " is empty"); return false; }
-  
+
+  if (url === HEN1404 && blob.length !== HEN1404_SIZE) {
+    say("[p] hen1404.bin wrong length " + blob.length + " (expected " + HEN1404_SIZE + "), stopping");
+    return false;
+  }
   if (url === "hen1402_184.bin" && !_is1404 && blob.length !== 764096) {
     say("[p] hen1402_184.bin wrong length " + blob.length + " (expected 764096), stopping");
     return false;
