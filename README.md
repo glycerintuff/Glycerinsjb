@@ -10,9 +10,11 @@ Live: https://glycerinsjb.pages.dev
 
 | path | what it does |
 | --- | --- |
-| `/` | installer. reads the user agent, refuses anything but 14.04, one `location.replace` into the Glycerin lane. no countdown, no upload. |
-| `/chain/1404/glycerin/` | the 14.04 Glycerin lane. proven WebKit r/w (`mem.js` read/write1/2/4/8), 15/15 gadgets. `kprobe` and `kfind` are read-only; the `glycerin` AIO landing pad is retained but closed. |
-| `/chain/1404/glycerin/jb.html?afterglow=kprobe&log=1` | safe read-only base probe. |
+| `/` | installer. reads the user agent, refuses anything but 14.04, one `location.replace` into the AIO lane. no countdown, no upload. |
+| `/chain/1404/aio/` | full 14.04 AIO. auto-runs `afterglow=run&log=1` in a plain terminal. `afterglow-g.js`, 14.04 offsets, `patchset.bin`; `hen1404.bin` is not in the reference, so it falls back to `hen1402_184.bin`. |
+| `/chain/1404/aio/jb.html?afterglow=run&log=1...` | the running page. |
+| `/chain/1404/glycerin/` | Glycerin 14.04 userland lane. auto-runs the AIO (`afterglow=glycerin&log=1`) in the same plain terminal. the AIO landing pad is closed; `aio14`, `kprobe` and `kfind` remain reachable by query. |
+| `/chain/1404/glycerin/jb.html?afterglow=aio14&log=1` | AIO14 read-only probe. |
 | `/chain/1404/?v=b10` | legacy b10 dce stage. kept at the old path, not the installer target. |
 | `/chain/1404/?stop=payload` | legacy b10 payload check. |
 | `/chain/1404/lapse/` | LAPSE host page, Glycerin-branded. the AIO lane is dead on 14.04; the page is kept for the record. |
@@ -22,12 +24,11 @@ Live: https://glycerinsjb.pages.dev
 
 ## what leaves the browser
 
-One `.txt` attachment per console, per page. Nothing else — no loose messages,
-no chunking, no beacons. The stage is a flight recorder: it writes the entire
-trace, the recon bundle and the lane table into that one file, and mirrors the
-trace to `localStorage` while it runs. A run that panics the console never
-reaches `pagehide`, so the next visit recovers it and prepends it to that
-run's file as `previous run (never uploaded)`. Still one attachment.
+The active chain keeps its entire run in the terminal. When a host provides
+`/api/seed` or `ag_log`, the early marks are posted there synchronously so a
+dead renderer still leaves the last step; on the static site those endpoints
+404 and the terminal keeps the run. The legacy b10 page still ships one `.txt`
+per console.
 
 ## support files
 
@@ -35,24 +36,41 @@ run's file as `previous run (never uploaded)`. Still one attachment.
 | --- | --- |
 | `chains.json` | the installer's handoff. source of truth for `host/server.py` too. |
 | `site.json` | `status` — build number, chain entry, payload sha. |
-| `payload.json` / `payload.bin` | legacy b10 payload metadata and container. the b10 stage refuses a container whose size word, zlib header or sha do not match. |
-| `chain/1404/glycerin/goldhen.bin` | Glycerin lane payload (298,776 B). `chain/1404/glycerin/glycerin.bin` is the 641 B AIO landing pad. |
+| `chain/1404/aio/afterglow-g.js` | the 14.04 kernel stage. afterglow — well0nez; 14.04 port — iDntUseModz / PhantomHEN; AGPL-3.0-or-later. |
+| `chain/1404/aio/patchset.bin` | the 14.04 patch blob used by the AIO chain. |
+| `chain/1404/aio/hen1402_184.bin` | 14.02 fallback payload (764,096 B). `hen1404.bin` is absent from the reference, so the 14.04 path falls back to this. |
+| `chain/1404/glycerin/goldhen.bin` | Glycerin lane payload. `glycerin.bin` is the 641 B AIO landing pad. |
+| `payload.json` / `payload.bin` | legacy b10 payload metadata and container. |
 | `firmware.json` | per-firmware webkit addresses and kernel table availability. |
 
 ## state of 14.04
 
-The installer enters the Glycerin lane. The WebKit primitive is proven on
-hardware (`PRIMITIVE-OK`, 15/15 gadgets, libkernel re-aligned to `0x4000`);
-`mem.js` exposes read/write1/2/4/8. The kernel is still closed: AIO delete
-ESRCH, Prolapse ESRCH, UMTX SHM EINVAL, dce/kevent no hold, missing `/dev/apm`
-and a closed AIO landing pad are recorded in the lane notes. `kprobe` and
-`kfind` are the safe read-only runs; the `glycerin` link is retained for the
-record and can panic.
+The installer enters the full AIO at `/chain/1404/aio/`. That is the
+14.04-testing afterglow-g chain: 14.04 kernel offsets, the patchset, and the
+`hen` payload slot. The reference reports WebKit UAF PASS, kernel read PASS and
+patch preflight 15/15, with the dipsw spray still in progress. The page logs the
+run; it does not claim a jailbreak, and the missing `hen1404.bin` is visible in
+the log as the fallback to `hen1402_184.bin`.
+
+The `/chain/1404/glycerin/` lane is the 14.04 userland lane: proven WebKit R/W
+(`mem.js` read/write1/2/4/8), 15/15 gadgets, an AIO landing pad and the AIO14
+probe. The AIO landing is still closed on 14.04 — `afterglow=glycerin` opens
+`/dev/dce`, races 24 close/delete/spray rounds and logs every attempt. The
+landing pad can panic; the AIO14 probe (`afterglow=aio14`) is read-only.
 
 The b10 dce stage remains at `/chain/1404/` as legacy. It opened `/dev/dce`,
 `kqueue()` and swept filter ids `-47..-11`; it stopped at `FILTERS-LIVE` or a
 clean failure and never patched the kernel. The installer no longer points at
 it.
+
+## credits
+
+- afterglow — well0nez
+- kernel offset research — yxbxO
+- 14.04 port / PhantomHEN — iDntUseModz
+- Glycerin host — Aoid
+
+afterglow is AGPL-3.0-or-later.
 
 ## building
 
@@ -60,7 +78,7 @@ it.
 python tools/build_pages.py     # inlines theme + shim into every page under web/
 ```
 
-Idempotent, and it walks every `.html` including the chain stage, so a new page
+Idempotent, and it walks every `.html` including the chain stages, so a new page
 cannot ship unbuilt by being added in a directory nobody listed.
 
 ## deploying

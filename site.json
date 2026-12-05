@@ -1,17 +1,19 @@
 {
- "build": 11,
+ "build": 12,
  "target": 1404,
  "chain": {
   "name": "1404",
   "min": 1404,
   "max": 1404,
-  "entry": "chain/1404/glycerin/?v=glycerin"
+  "entry": "chain/1404/aio/?v=aio"
  },
  "payload": {
-  "size": 298776,
-  "sha256": "fd68056e16a00dd3e18fcc97013b05b0b530d26be438f682bb25af9ab298dd19"
+  "size": 764096,
+  "sha256": "3be46ac549ce044354809d096b0368f88ad5c54e8495a6b59b276380ba284a62"
  },
  "pages": [
+  "chain/1404/aio/index.html",
+  "chain/1404/aio/jb.html",
   "chain/1404/glycerin/index.html",
   "chain/1404/glycerin/jb.html",
   "chain/1404/index.html",
@@ -21,5 +23,5 @@
   "status.html",
   "t.html"
  ],
- "as_of": "2026-12-05T05:58:49Z"
+ "as_of": "2026-12-05T06:15:00Z"
 }

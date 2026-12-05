@@ -39,7 +39,7 @@
 </main>
 
 <script>
-/* One hop. No countdown, no recon upload: the Glycerin lane picks the probe. */
+/* One hop. No countdown, no recon upload: the 14.04 AIO lane runs the full chain. */
 
 (function () {
   var st = document.getElementById('state');
@@ -69,8 +69,8 @@
 
   st.textContent = 'entering the stage';
   fwEl.textContent = '14.04';
-  line('go   chain/1404/glycerin/');
-  location.replace('chain/1404/glycerin/?v=glycerin&n=' + Date.now());
+  line('go   chain/1404/aio/');
+  location.replace('chain/1404/aio/?v=aio&n=' + Date.now());
 })();
 </script>
 </body>
