@@ -319,11 +319,19 @@ function shooter(gad) {
     this.why = null;
 
     
-    say("    [take] step 1: pipe() ...");
-    const pipeBuf = alloc(8);
-    let pipeRv = -1;
-    let pipeApi = "pipe";
-    let pipeWhy = "";
+    say("    [take] step 1: dipsw ...");
+    let seedFd = this.hold("/dev/dipsw");
+    let doomed = this.hold("/dev/dipsw");
+    let pipeR = seedFd, pipeW = -1;
+    if (seedFd >= 0 && doomed >= 0) {
+      say("    [take] step 1: dipsw seed=" + seedFd + " doomed=" + doomed);
+    } else {
+      say("    [take] step 1: dipsw seed=" + seedFd + " doomed=" + doomed
+          + " errno=" + host().errno() + "; pipe fallback");
+      const pipeBuf = alloc(8);
+      let pipeRv = -1;
+      let pipeApi = "pipe";
+      let pipeWhy = "";
     const p42 = findStub(42);
     if (p42) {
       pipeRv = host().callAddr(p42, [pipeBuf.at]).i32;
@@ -335,46 +343,41 @@ function shooter(gad) {
       pipeWhy = "pipe(42) has no libkernel stub";
       say("    [take] " + pipeWhy + "; trying pipe2(542) ...");
     }
-    if (pipeRv < 0) {
-      pipeApi = "pipe2";
-      try {
-        pipeRv = sc(S.pipe2, pipeBuf.at, 0).i32;
-        if (pipeRv < 0) {
-          pipeWhy += "; pipe2(542) rv=" + pipeRv + " errno=" + host().errno();
+      if (pipeRv < 0) {
+        pipeApi = "pipe2";
+        try {
+          pipeRv = sc(S.pipe2, pipeBuf.at, 0).i32;
+          if (pipeRv < 0) {
+            pipeWhy += "; pipe2(542) rv=" + pipeRv + " errno=" + host().errno();
+          }
+        } catch (e) {
+          pipeWhy += "; pipe2(542) unavailable: " + (e && e.message);
         }
-      } catch (e) {
-        pipeWhy += "; pipe2(542) unavailable: " + (e && e.message);
       }
-    }
 
-    let pipeR, pipeW = -1;
-    if (pipeRv >= 0) {
-      pipeR = pipeBuf.dv.getInt32(0, true);
-      pipeW = pipeBuf.dv.getInt32(4, true);
-      say("    [take] step 1: " + pipeApi + " rv=0 read=" + pipeR + " write=" + pipeW);
-      this.devs.push(pipeR);
-      if (pipeW >= 0) this.devs.push(pipeW);
-    } else {
-      const d = this.hold("/dev/dipsw");
-      if (d < 0) {
-        this.why = pipeWhy + "; dipsw fallback refused errno=" + host().errno();
+      if (pipeRv >= 0) {
+        pipeR = pipeBuf.dv.getInt32(0, true);
+        pipeW = pipeBuf.dv.getInt32(4, true);
+        say("    [take] step 1: " + pipeApi + " rv=0 read=" + pipeR + " write=" + pipeW);
+        this.devs.push(pipeR);
+        if (pipeW >= 0) this.devs.push(pipeW);
+        seedFd = pipeR;
+      } else {
+        this.why = pipeWhy + "; dipsw refused errno=" + host().errno();
         return null;
       }
-      pipeR = d;
-      say("    [take] step 1: pipe unavailable (" + pipeWhy + "); dipsw fallback fd=" + d);
+      say("    [take] step 2: dup read-end for doomed ...");
+      doomed = sc(S.dup, pipeR).i32;
+      say("    [take] step 2: doomed fd=" + doomed);
     }
-
-    say("    [take] step 2: dup read-end for doomed ...");
-    const doomed = sc(S.dup, pipeR).i32;
-    say("    [take] step 2: doomed fd=" + doomed);
     if (doomed < 0) {
-      this.why = "dup failed errno=" + host().errno();
+      this.why = "doomed fd unavailable errno=" + host().errno();
       return null;
     }
 
-    /* Watch the fd that take() actually closes. The kqueue knote is tied to
-       this fd, so closing pipeR's other dup leaves the knote alive and the
-       spray has no freed object to reclaim. */
+    /* Doomed is a separate /dev/dipsw file when the dipsw path is used. The
+       queue watches and closes that exact fd, so the file and knote are freed
+       instead of a shared pipe dup. */
     const watched = doomed;
 
     const unit = this.fired;
@@ -447,6 +450,10 @@ function shooter(gad) {
       if (fd < 0) break;
       socks.push(fd);
     }
+    if (socks.length) {
+      const sopt = sc(S.setsockopt, socks[0], 41, 51, body.at, TUNE.object).i32;
+      say("    setsockopt probe rv=" + sopt + " errno=" + host().errno());
+    }
 
     const hh = host();
     const stub = stubFor(S.setsockopt);
@@ -493,6 +500,7 @@ function shooter(gad) {
       if (d >= 0) this.devs.push(d);
     }
     for (let i = 0; i < socks.length; i++) sc(S.close, socks[i]);
+    try { if (seedFd >= 0) sc(S.close, seedFd); } catch (eSeed) { }
     say("    window " + this.window.toFixed(2) + " ms for " + socks.length
         + " setsockopt in " + (this.batched ? fertig.length : socks.length) + " entries");
     return r;

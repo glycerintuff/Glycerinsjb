@@ -997,7 +997,7 @@ let allDone = false,
     if (params.get("afterglow")) {
       
       try {
-        const ag = await import("./afterglow-g.js?v=spray26");
+        const ag = await import("./afterglow-g.js?v=dipsw27");
         
         const agCtx = {
           p: p, callAddr: callAddr, bufAddr: bufAddr, errno: errno,
