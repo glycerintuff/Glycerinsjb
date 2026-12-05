@@ -10,9 +10,12 @@ Live: https://glycerinsjb.pages.dev
 
 | path | what it does |
 | --- | --- |
-| `/` | installer. reads the user agent, refuses anything but 14.04, one `location.replace` into the stage. no countdown, no upload. |
-| `/chain/1404/?v=b10` | the 14.04 stage. loads + verifies the payload container, then WebKit r/w -> syscall bridge -> `/dev/dce` kqueue sweep. ships one file with the whole run. |
-| `/chain/1404/?stop=payload` | payload check only: fetch `payload.bin`, verify entry byte, size word, zlib header and sha256, stop before any exploit. |
+| `/` | installer. reads the user agent, refuses anything but 14.04, one `location.replace` into the Glycerin lane. no countdown, no upload. |
+| `/chain/1404/glycerin/` | the 14.04 Glycerin lane. proven WebKit r/w (`mem.js` read/write1/2/4/8), 15/15 gadgets. `kprobe` and `kfind` are read-only; the `glycerin` AIO landing pad is retained but closed. |
+| `/chain/1404/glycerin/jb.html?afterglow=kprobe&log=1` | safe read-only base probe. |
+| `/chain/1404/?v=b10` | legacy b10 dce stage. kept at the old path, not the installer target. |
+| `/chain/1404/?stop=payload` | legacy b10 payload check. |
+| `/chain/1404/lapse/` | LAPSE host page, Glycerin-branded. the AIO lane is dead on 14.04; the page is kept for the record. |
 | `/dump` | inventory. percentage counter, then one `.txt` of everything the browser admits to. |
 | `/status` | this console, the firmware matrix, the build. |
 | `/t` | bare probe: no css, no external script, plain XHR. if `/` fails on a console, this tells you whether the console can reach the host at all. |
@@ -32,24 +35,24 @@ run's file as `previous run (never uploaded)`. Still one attachment.
 | --- | --- |
 | `chains.json` | the installer's handoff. source of truth for `host/server.py` too. |
 | `site.json` | `status` — build number, chain entry, payload sha. |
-| `payload.json` / `payload.bin` | payload metadata (size, sha, container layout) and the packaged payload itself. the stage refuses a container whose size word, zlib header or sha do not match. |
+| `payload.json` / `payload.bin` | legacy b10 payload metadata and container. the b10 stage refuses a container whose size word, zlib header or sha do not match. |
+| `chain/1404/glycerin/goldhen.bin` | Glycerin lane payload (298,776 B). `chain/1404/glycerin/glycerin.bin` is the 641 B AIO landing pad. |
 | `firmware.json` | per-firmware webkit addresses and kernel table availability. |
 
 ## state of 14.04
 
-The WebKit primitive is proven on hardware (`PRIMITIVE-OK`, 15/15 gadgets,
-libkernel re-aligned to `0x4000`). What was missing was a kernel stage: afterglow
-carries an apm-UAF for 14.00/14.02 whose device is not present on 14.04
-(`ag probe apm refused, errno 2`). Build 9 drops that stage and drives the lane
-`seeds.log` already left open: `open("/dev/dce")`, `kqueue()`, and a
-`kevent` sweep over filter ids `-47..-11`, from the WebKit process itself.
+The installer enters the Glycerin lane. The WebKit primitive is proven on
+hardware (`PRIMITIVE-OK`, 15/15 gadgets, libkernel re-aligned to `0x4000`);
+`mem.js` exposes read/write1/2/4/8. The kernel is still closed: AIO delete
+ESRCH, Prolapse ESRCH, UMTX SHM EINVAL, dce/kevent no hold, missing `/dev/apm`
+and a closed AIO landing pad are recorded in the lane notes. `kprobe` and
+`kfind` are the safe read-only runs; the `glycerin` link is retained for the
+record and can panic.
 
-No 14.04 kernel RVA is used, because the dce filters are reached by syscall
-number, not by kernel offset. The stage stops at `FILTERS-LIVE` (filters accept
-`EV_ADD`), `CANARY-WRITE` (a filter wrote into a user buffer), or a clean
-failure. It does not patch the kernel and does not claim GoldHEN loaded. The
-canvas/`bitmaprenderer` construction is retired: it only ever produced a
-detached context.
+The b10 dce stage remains at `/chain/1404/` as legacy. It opened `/dev/dce`,
+`kqueue()` and swept filter ids `-47..-11`; it stopped at `FILTERS-LIVE` or a
+clean failure and never patched the kernel. The installer no longer points at
+it.
 
 ## building
 

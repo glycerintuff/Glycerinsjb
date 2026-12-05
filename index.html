@@ -39,8 +39,8 @@
 </main>
 
 <script>
-/* One hop. No countdown, no recon upload: the stage records the whole run and
-   ships one file, including a run that died and was recovered next visit. */
+/* One hop. No countdown, no recon upload: the Glycerin lane picks the probe. */
+
 (function () {
   var st = document.getElementById('state');
   var fwEl = document.getElementById('fw');
@@ -69,8 +69,8 @@
 
   st.textContent = 'entering the stage';
   fwEl.textContent = '14.04';
-  line('go   chain/1404/');
-  location.replace('chain/1404/?v=b10&n=' + Date.now());
+  line('go   chain/1404/glycerin/');
+  location.replace('chain/1404/glycerin/?v=glycerin&n=' + Date.now());
 })();
 </script>
 </body>
